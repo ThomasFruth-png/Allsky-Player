@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6
+
+- Kept the player title and subtitle above the camera on small screens.
+- Made the settings and full-frame dialogs fit the screen and scroll when needed. On touchscreens, drag the center handle to adjust the image circle or swipe elsewhere to scroll.
+- Added a setting to hide compass labels without changing the lens ring or media.
+
 ## 0.1.5
 
 - Matched the display and Play/Stop control to the Wetterblick camera design, including an amber loading indicator.

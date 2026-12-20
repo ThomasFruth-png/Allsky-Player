@@ -147,6 +147,7 @@ class AllskyPlayerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 data = {**self.settings, "sources": sources}
                 if self.entry is not None:
                     data["swap_east_west"] = self.entry.data.get("swap_east_west", False)
+                    data["show_cardinals"] = self.entry.data.get("show_cardinals", True)
                 if self.entry is None:
                     return self.async_create_entry(title=TITLE, data=data)
                 if self.entry.data.get("base_url") == data["base_url"]:

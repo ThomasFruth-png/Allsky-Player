@@ -10,7 +10,7 @@ A standalone, camera-shaped Allsky viewer. Live image in the lens, clips behind 
 2. Open **Allsky Player** and select **Install**. Continue to the setup flow. If you close it, reopen it under **Settings → Devices & services → Add integration → Allsky Player**.
 3. Enter your Allsky server address and media sources. The **Allsky Player** entry appears in the sidebar automatically after setup succeeds. Open it and use the gear to fit the image circle if needed.
 
-A first Marketplace installation uses the config flow and is designed to load without a manual restart. Follow Home Assistant if it prompts for one (for example after an update). No separate dashboard, JavaScript resource, YAML, or restart after the setup itself is needed.
+A first Marketplace installation uses the config flow and is designed to load without a manual restart. Follow Home Assistant if it prompts for one (for example after an update). No separate dashboard, JavaScript resource, or YAML is needed. If Marketplace says a restart is required after an update, restart Home Assistant before using new settings.
 
 For a **manual test installation**, copy **custom_components/allsky_player** from this repository into **custom_components** in your Home Assistant configuration directory. Restart Home Assistant, then add the integration under **Settings → Devices & services**.
 
@@ -45,7 +45,7 @@ The gear opens automatic circle detection with a preview. Adjust by dragging, en
 
 ### Compass labels
 
-Open the gear and select **Swap east and west** to reverse the two labels on the lens ring. This setting does not mirror the image or video.
+Open the gear and select **Swap east and west** to reverse the two labels on the lens ring. Turn off **Show compass directions** to hide the letters while keeping the ring and its playback controls. Neither setting mirrors the image or video.
 
 ### Time, haptics and remote access
 

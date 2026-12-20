@@ -1,8 +1,8 @@
 import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
-import css from './style.js?v=0.1.5';
-import words from './language.js?v=0.1.5';
-import {fitMethods, frameBox} from './fit.js';
-import {playMethods} from './play.js?v=0.1.5';
+import css from './style.js?v=0.1.6';
+import words from './language.js?v=0.1.6';
+import {fitMethods, frameBox} from './fit.js?v=0.1.6';
+import {playMethods} from './play.js?v=0.1.6';
 export const MODES=['mini','day','night','full24'];
 export const ROOT='/api/allsky_player/media/';
 const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -13,8 +13,9 @@ class AllskyPlayer extends HTMLElement {
  setConfig(config){this.cardConfig=config??{}}
  static getStubConfig(){return {type:'custom:allsky-player-card'}}
  set hass(hass){this._hass=hass;if(this.isConnected&&!this.config&&!this.loadingConfig)void this.initialize();}
- connectedCallback(){this.render();if(this._hass)void this.initialize();}
+ connectedCallback(){this.render();this.viewportListener=()=>this.updateDialogViewport();this.viewportListener();window.visualViewport?.addEventListener("resize",this.viewportListener);window.visualViewport?.addEventListener("scroll",this.viewportListener);if(this._hass)void this.initialize();}
  disconnectedCallback(){
+  window.visualViewport?.removeEventListener("resize",this.viewportListener);window.visualViewport?.removeEventListener("scroll",this.viewportListener);
   ++this.mediaToken;++this.modalToken;this.fitController?.abort();this.phase='idle';this.loadingConfig=false;this.config=null;this.pending?.abort();this.stillAbort?.abort();clearInterval(this.refreshTimer);this.releaseDrag(false);
   cancelAnimationFrame(this.raf);this.cam?.destroy();this.v?.pause();for(const url of this.urls) URL.revokeObjectURL(url);this.urls.clear();this.fullURL=this.fitURL=this.liveURL=null;
  }
@@ -22,11 +23,12 @@ class AllskyPlayer extends HTMLElement {
   const shell=document.createElement(this.view==='panel'?'div':'ha-card');
   if(this.view==='panel')shell.className='page';
   const style=document.createElement('style');style.textContent=CAMERA_IRIS_CSS+'\n'+css;
-  shell.innerHTML='<section class="surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><button hidden class="gear" type="button">⚙</button></div><div class="camera-stage"><div class="lens"><div class="optic"><img alt=""><video muted playsinline preload="auto"></video></div></div><button class="lens-target" type="button" disabled></button><button class="play" hidden type="button"></button><div class="transport" hidden><div class="rotor"><div class="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div></div><p class="error" role="status"></p></section><dialog class="detail"><div class="head"><h2></h2><button class="close" type="button"></button></div><div class="tabs row"></div><img class="full"><p class="error" role="status"></p></dialog><dialog class="fit"><div class="head"><h2></h2><button class="close" type="button"></button></div><div class="orientation"><label><input class="swap-ew" type="checkbox" aria-describedby="orientation-help"><span></span></label><small class="hint" id="orientation-help"></small><output class="orientation-status" role="status"></output></div><h3 class="fit-heading"></h3><label class="source-row"><span></span> <select></select></label><div class="fit-preview" tabindex="0"><canvas></canvas><canvas></canvas></div><canvas class="fit-lens" width="150" height="150" aria-hidden="true"></canvas><output></output><div class="row"><label><span></span> <input type="range" min=".05" max="1" step=".002"></label></div><div class="offset-grid"><label><span data-offset-label="x"></span><input data-offset="x" type="number" step="1" inputmode="numeric" disabled></label><label><span data-offset-label="y"></span><input data-offset="y" type="number" step="1" inputmode="numeric" disabled></label><small class="offset-help"></small></div><div class="row"><button class="detect" type="button"></button><button class="reset" type="button"></button><button class="save" type="button"></button></div></dialog>';
+  shell.innerHTML='<section class="surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><button hidden class="gear" type="button">⚙</button></div><div class="camera-clearance"><div class="camera-stage"><div class="lens"><div class="optic"><img alt=""><video muted playsinline preload="auto"></video></div></div><button class="lens-target" type="button" disabled></button><button class="play" hidden type="button"></button><div class="transport" hidden><div class="rotor"><div class="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div></div></div><p class="error" role="status"></p></section><dialog class="detail" aria-labelledby="detail-title"><div class="head"><h2 id="detail-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="tabs row"></div><img class="full"><p class="error" role="status"></p></div></dialog><dialog class="fit" aria-labelledby="fit-title"><div class="head"><h2 id="fit-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="orientation"><label><input class="show-cardinals" type="checkbox"><span></span></label><label><input class="swap-ew" type="checkbox" aria-describedby="orientation-help"><span></span></label><small class="hint" id="orientation-help"></small><output class="orientation-status" role="status"></output></div><h3 class="fit-heading"></h3><label class="source-row"><span></span> <select></select></label><div class="fit-preview" tabindex="0"><canvas></canvas><canvas class="fit-overlay"></canvas><span class="fit-drag-handle" hidden aria-hidden="true"></span></div><canvas class="fit-lens" width="150" height="150" aria-hidden="true"></canvas><output class="fit-status" role="status"></output><div class="row"><label><span></span> <input type="range" min=".05" max="1" step=".002"></label></div><div class="offset-grid"><label><span data-offset-label="x"></span><input data-offset="x" type="number" step="1" inputmode="numeric" disabled></label><label><span data-offset-label="y"></span><input data-offset="y" type="number" step="1" inputmode="numeric" disabled></label><small class="offset-help"></small></div><div class="row fit-actions"><button class="detect" type="button"></button><button class="reset" type="button"></button><button class="save" type="button"></button></div></div></dialog>';
   this.shadowRoot.replaceChildren(style,shell);
   this.stage=this.$('.camera-stage');this.v=this.$('video');this.img=this.$('.optic img');this.play=this.$('.play');this.grip=this.$('.grip');this.rotor=this.$('.rotor');
   this.cam=createCameraIris(this.stage,document);this.$('.camera-assistive')?.setAttribute('aria-hidden','true');
-  this.$('.swap-ew').onchange=e=>void this.saveCompass(e.currentTarget.checked);
+  this.$('.swap-ew').onchange=e=>void this.saveCompass({swap:e.currentTarget.checked});
+  this.$('.show-cardinals').onchange=e=>void this.saveCompass({visible:e.currentTarget.checked});
   this.$('.gear').onclick=()=>this.openFit();this.$('.lens-target').onclick=()=>{this.haptic('medium');this.openDetail()};
   this.play.onclick=()=>{this.haptic('medium');this.phase==='idle'?this.start():this.stop();};
   for(const name of ['detail','fit']){
@@ -42,32 +44,51 @@ class AllskyPlayer extends HTMLElement {
   for(const kind of ['pointerup','pointercancel','lostpointercapture'])this.grip.addEventListener(kind,e=>{if(this.drag?.id===e.pointerId)this.releaseDrag(true)});
   this.grip.addEventListener('keydown',e=>this.keySeek(e));this.textLabels();
  }
+ updateDialogViewport(){
+  const viewport=window.visualViewport;if(!viewport)return;
+  for(const dialog of this.shadowRoot.querySelectorAll("dialog")){
+   dialog.style.setProperty("--ap-viewport-height",viewport.height+"px");
+   dialog.style.setProperty("--ap-viewport-top",viewport.offsetTop+"px");
+  }
+ }
+ showPlayerDialog(dialog){
+  if(dialog.open)return;
+  this.updateDialogViewport();dialog.showModal();
+  dialog.querySelector(".dialog-body").scrollTop=0;
+ }
  $(sel){return this.shadowRoot.querySelector(sel)}
  error(text=''){this.$('.surface .error').textContent=text}
  lcd(label,value){for(const [id,t] of [['stamp-label',label],['stamp-value',value]]){const el=this.$('#'+id);if(!el)continue;el.textContent=t;el.removeAttribute('textLength');el.removeAttribute('lengthAdjust');try{const max=id==='stamp-label'?39.5:40.5;if(el.getComputedTextLength()>max){el.setAttribute('textLength',max);el.setAttribute('lengthAdjust','spacingAndGlyphs')}}catch{}}}
  textLabels(){
   const w=this.w;
-  for(const [sel,key] of [['.hint','status'],['.detail h2','allsky'],['.fit h2','settings'],['.fit-heading','fitTitle'],['.orientation label span','swapEW'],['#orientation-help','swapHelp'],['.source-row span','choose'],['.fit label:has(input[type=range]) span','zoom'],['[data-offset-label="x"]','offsetX'],['[data-offset-label="y"]','offsetY'],['.offset-help','offsetHelp'],['.fit .detect','detect'],['.fit .reset','reset'],['.fit .save','save']])this.$(sel).textContent=w[key];
+  for(const [sel,key] of [['.hint','status'],['.detail h2','allsky'],['.fit h2','settings'],['.fit-heading','fitTitle'],['.orientation .swap-ew + span','swapEW'],['.orientation .show-cardinals + span','showCardinals'],['#orientation-help','swapHelp'],['.source-row span','choose'],['.fit label:has(input[type=range]) span','zoom'],['[data-offset-label="x"]','offsetX'],['[data-offset-label="y"]','offsetY'],['.offset-help','offsetHelp'],['.fit .detect','detect'],['.fit .reset','reset'],['.fit .save','save']])this.$(sel).textContent=w[key];
   for(const el of this.shadowRoot.querySelectorAll('.close'))el.textContent=w.cancel;
   for(const [sel,key] of [['.gear','settings'],['.lens-target','lens'],['.grip','seek'],['.fit-preview','summary']]){this.$(sel).setAttribute('aria-label',w[key]);this.$(sel).title=w[key];}
   this.paintCompass();this.paintPlay();
  }
  paintCompass(){
   const swap=this.config?.swapEW===true, east=this.uiLanguage==='de'?'O':'E';
-  this.$('[data-compass="W"]').textContent=swap?east:'W';
-  this.$('[data-compass="O"]').textContent=swap?'W':east;
+  for(const [side,x,label] of [['W','-93.8',swap?east:'W'],['O','93.8',swap?'W':east]]){
+   this.$('[data-compass="'+side+'"]').textContent=label;
+   const engraving=this.$('#wb-compass-engraving g[aria-hidden] text[x="'+x+'"]');
+   if(engraving)engraving.textContent=label;
+  }
+  const visible=this.config?.showCardinals!==false;
+  this.stage.toggleAttribute('data-hide-cardinals',!visible);
   this.$('.swap-ew').checked=swap;
+  this.$('.show-cardinals').checked=visible;
  }
- async saveCompass(swapped){
+ async saveCompass(changes){
   if(!this.config||this.config.canConfigure===false)return;
-  const input=this.$('.swap-ew'),status=this.$('.orientation-status');
-  input.disabled=true;status.textContent='';
+  const inputs=[this.$('.swap-ew'),this.$('.show-cardinals')],status=this.$('.orientation-status');
+  for(const input of inputs)input.disabled=true;
+  status.textContent='';
   const config=this.config;
-  try{const result=await this._hass.callWS({type:'allsky_player/save_compass',swap:swapped});
-   if(typeof result?.swap!=='boolean')throw Error('invalid compass response');
-   if(this.config===config){config.swapEW=result.swap;status.textContent=this.w.swapSaved;}
-  }catch{if(this.config===config)status.textContent=this.w.swapError;}
-  finally{if(this.config===config)this.paintCompass();input.disabled=false;}
+  try{const result=await this._hass.callWS({type:'allsky_player/save_compass',...changes});
+   if(typeof result?.swap!=='boolean'||typeof result?.visible!=='boolean')throw Error('invalid compass response');
+   if(this.config===config){config.swapEW=result.swap;config.showCardinals=result.visible;status.textContent=this.w.swapSaved;}
+  }catch(error){if(this.config===config)status.textContent=['unknown_command','invalid_format'].includes(error?.code)?this.w.restartHint:this.w.swapError;}
+  finally{if(this.config===config)this.paintCompass();for(const input of inputs)input.disabled=false;}
  }
  async initialize(){
   if(!this.isConnected||this.loadingConfig)return;
@@ -148,7 +169,7 @@ class AllskyPlayer extends HTMLElement {
   for(const source of ['live','startrails','keogram'].filter(k=>this.config?.sources?.[k])){
    const b=document.createElement('button');b.type='button';b.textContent=this.w[source];b.onclick=()=>this.showDetail(source);list.append(b);
   }
-  if(!modal.open)modal.showModal();void this.showDetail('live');
+  this.showPlayerDialog(modal);void this.showDetail('live');
  }
  async showDetail(source){
   const token=++this.modalToken,modal=this.$('.detail'),image=modal.querySelector('img'),out=modal.querySelector('.error');

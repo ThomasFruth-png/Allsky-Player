@@ -75,6 +75,7 @@ def ws_config(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
             "language": entry.data.get("language", "en"),
             "haptics": entry.data.get("haptics", True),
             "swapEW": entry.data.get("swap_east_west", False),
+            "showCardinals": entry.data.get("show_cardinals", True),
             "calibration": entry.data.get("calibration", {}),
             "canConfigure": connection.user.is_admin,
         },
@@ -148,7 +149,11 @@ def ws_save_calibration(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/save_compass", vol.Required("swap"): bool}
+    {
+        vol.Required("type"): f"{DOMAIN}/save_compass",
+        vol.Optional("swap"): bool,
+        vol.Optional("visible"): bool,
+    }
 )
 @callback
 def ws_save_compass(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
@@ -158,6 +163,13 @@ def ws_save_compass(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         return
     if (entry := _entry(hass, connection, msg)) is None:
         return
-    swapped = msg["swap"]
-    hass.config_entries.async_update_entry(entry, data={**entry.data, "swap_east_west": swapped})
-    connection.send_result(msg["id"], {"swap": swapped})
+    data = dict(entry.data)
+    if "swap" in msg:
+        data["swap_east_west"] = msg["swap"]
+    if "visible" in msg:
+        data["show_cardinals"] = msg["visible"]
+    if data != entry.data:
+        hass.config_entries.async_update_entry(entry, data=data)
+    connection.send_result(
+        msg["id"], {"swap": data.get("swap_east_west", False), "visible": data.get("show_cardinals", True)}
+    )
