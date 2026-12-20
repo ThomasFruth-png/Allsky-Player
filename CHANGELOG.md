@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+- Matched the display and Play/Stop control to the Wetterblick camera design, including an amber loading indicator.
+- Added a player setting to swap east and west labels without mirroring the image or video.
+
 ## 0.1.4
 
 - Added the Allsky Player integration icon for Home Assistant, including a high-resolution variant.

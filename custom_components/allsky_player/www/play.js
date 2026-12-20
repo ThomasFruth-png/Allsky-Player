@@ -39,7 +39,7 @@ export const playMethods={
   this.stage.removeAttribute('data-video-visible');
   this.metadata=null;this.lastClock=null;this.error();this.phase='loading';this.paintPlay();
   this.$('.transport').hidden=true;this.cam.setProgress(null);
-  this.cam.setPlaybackPhase('loading');this.lcd(this.w.loading,'…');
+  this.cam.setPlaybackPhase('loading');this.lcd(this.w.loadingTitle,this.w.loading);
   const own=()=>this.isConnected&&!signal.aborted&&this.mediaToken===token;
   void (async()=>{
    try{

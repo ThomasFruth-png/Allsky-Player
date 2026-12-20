@@ -43,6 +43,10 @@ See the [INDI-AllSky redirect documentation](https://github.com/aaronwmorris/ind
 
 The gear opens automatic circle detection with a preview. Adjust by dragging, entering pixel offsets (**X** right, **Y** down; **0, 0** = center), or changing circle size. You can save a different fit per source. For uncropped viewing use the menu inside the lens. Calibration is optional; the uncalibrated view shows the whole frame.
 
+### Compass labels
+
+Open the gear and select **Swap east and west** to reverse the two labels on the lens ring. This setting does not mirror the image or video.
+
 ### Time, haptics and remote access
 
 The clip date and per-frame capture time are shown when the video has compatible capture metadata; otherwise the display shows playback time. Haptics require a supported Home Assistant companion client and are optional. The player starts in English; German is selectable.

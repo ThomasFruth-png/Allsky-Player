@@ -24,7 +24,7 @@ async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
         [StaticPathConfig(STATIC_PATH, str(Path(__file__).parent / "www"), False)]
     )
     hass.http.register_view(AllskyMediaView(hass))
-    for handler in (ws_config, ws_sign_media, ws_save_calibration):
+    for handler in (ws_config, ws_sign_media, ws_save_calibration, ws_save_compass):
         websocket_api.async_register_command(hass, handler)
     return True
 
@@ -74,6 +74,7 @@ def ws_config(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
             "sources": {key: bool(entry.data.get("sources", {}).get(key)) for key in SOURCE_KEYS},
             "language": entry.data.get("language", "en"),
             "haptics": entry.data.get("haptics", True),
+            "swapEW": entry.data.get("swap_east_west", False),
             "calibration": entry.data.get("calibration", {}),
             "canConfigure": connection.user.is_admin,
         },
@@ -144,3 +145,19 @@ def ws_save_calibration(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fits = {**entry.data.get("calibration", {}), source: calibration}
     hass.config_entries.async_update_entry(entry, data={**entry.data, "calibration": fits})
     connection.send_result(msg["id"], {"calibration": calibration})
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/save_compass", vol.Required("swap"): bool}
+)
+@callback
+def ws_save_compass(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Persist the ring label order without changing any media settings."""
+    if not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only an administrator can save the compass")
+        return
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    swapped = msg["swap"]
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "swap_east_west": swapped})
+    connection.send_result(msg["id"], {"swap": swapped})
