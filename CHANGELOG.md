@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Fixed a browser error that left the Home Assistant sidebar panel and dashboard card blank when opened.
+
 ## 0.1.2
 
 - Repository layout and installation metadata for Home Assistant Marketplace (HACS-compatible).

@@ -2,13 +2,13 @@ import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
 import css from './style.js';
 import words from './language.js';
 import {fitMethods, frameBox} from './fit.js';
-import {playMethods} from './play.js';
+import {playMethods} from './play.js?v=0.1.3';
 export const MODES=['mini','day','night','full24'];
 export const ROOT='/api/allsky_player/media/';
 const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 class AllskyPlayer extends HTMLElement {
- constructor(){super();this.attachShadow({mode:'open'});this.lang='en';this.view='panel';this.phase='idle';this.urls=new Set();this.mediaToken=0;this.modalToken=0;}
- get w(){return words[this.lang]}
+ constructor(){super();this.attachShadow({mode:'open'});this.uiLanguage='en';this.view='panel';this.phase='idle';this.urls=new Set();this.mediaToken=0;this.modalToken=0;}
+ get w(){return words[this.uiLanguage]}
  getCardSize(){return 5}
  setConfig(config){this.cardConfig=config??{}}
  static getStubConfig(){return {type:'custom:allsky-player-card'}}
@@ -57,7 +57,7 @@ class AllskyPlayer extends HTMLElement {
   try {
    const config=await this._hass.callWS({type:'allsky_player/config'});
    if(!this.isConnected)return;
-   this.config=config;this.lang=config.language==='de'?'de':'en';const compass=this.$('[data-compass="O"]');if(compass)compass.textContent=this.lang==='de'?'O':'E';
+   this.config=config;this.uiLanguage=config.language==='de'?'de':'en';const compass=this.$('[data-compass="O"]');if(compass)compass.textContent=this.uiLanguage==='de'?'O':'E';
    this.modes=MODES.filter(k=>config.sources?.[k]);this.currentMode=this.modes.includes(this.currentMode)?this.currentMode:this.modes[0];
    this.$('.gear').hidden=config.canConfigure===false;this.$('.lens-target').disabled=false;
    this.textLabels();this.modeUI();this.error();
@@ -96,7 +96,7 @@ class AllskyPlayer extends HTMLElement {
   const modified=Date.parse(res.headers.get('Last-Modified')??'');
   return {blob,stamp:finite(modified)?new Date(modified):new Date()};
  }
- paintLiveClock(){this.lastClock=null;this.lcd(this.w.received,this.liveStamp?new Intl.DateTimeFormat(this.lang==='de'?'de-DE':'en-GB',{timeStyle:'medium',hour12:false}).format(this.liveStamp):'--:--:--');}
+ paintLiveClock(){this.lastClock=null;this.lcd(this.w.received,this.liveStamp?new Intl.DateTimeFormat(this.uiLanguage==='de'?'de-DE':'en-GB',{timeStyle:'medium',hour12:false}).format(this.liveStamp):'--:--:--');}
  async refreshLive(){
   if(!this.config?.sources?.live||this.stillAbort)return;
   const controller=this.stillAbort=new AbortController();

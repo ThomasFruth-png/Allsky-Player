@@ -50,7 +50,7 @@ export const playMethods={
      this.metadata=meta;
      if(this.phase==='loading'){
       const a=tab[0].slice(0,8),b=tab.at(-1).slice(0,8);
-      const first=dateStr(a,this.lang),last=dateStr(b,this.lang);if(first&&last&&b>=a)this.lcd(key==='day'?this.w.clipDay:key==='night'?this.w.clipNight:this.w.clipDate,a===b?first:first+' → '+last);
+      const first=dateStr(a,this.uiLanguage),last=dateStr(b,this.uiLanguage);if(first&&last&&b>=a)this.lcd(key==='day'?this.w.clipDay:key==='night'?this.w.clipNight:this.w.clipDate,a===b?first:first+' → '+last);
      }
     }).catch(()=>{});
     await waitVideo(this.v,signal);if(!own())return;
