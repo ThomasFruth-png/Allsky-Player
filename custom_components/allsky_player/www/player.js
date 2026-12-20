@@ -1,0 +1,148 @@
+import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
+import css from './style.js';
+import words from './language.js';
+import {fitMethods, frameBox} from './fit.js';
+import {playMethods} from './play.js';
+export const MODES=['mini','day','night','full24'];
+export const ROOT='/api/allsky_player/media/';
+const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+class AllskyPlayer extends HTMLElement {
+ constructor(){super();this.attachShadow({mode:'open'});this.lang='en';this.view='panel';this.phase='idle';this.urls=new Set();this.mediaToken=0;this.modalToken=0;}
+ get w(){return words[this.lang]}
+ getCardSize(){return 5}
+ setConfig(config){this.cardConfig=config??{}}
+ static getStubConfig(){return {type:'custom:allsky-player-card'}}
+ set hass(hass){this._hass=hass;if(this.isConnected&&!this.config&&!this.loadingConfig)void this.initialize();}
+ connectedCallback(){this.render();if(this._hass)void this.initialize();}
+ disconnectedCallback(){
+  ++this.mediaToken;++this.modalToken;this.fitController?.abort();this.phase='idle';this.loadingConfig=false;this.config=null;this.pending?.abort();this.stillAbort?.abort();clearInterval(this.refreshTimer);this.releaseDrag(false);
+  cancelAnimationFrame(this.raf);this.cam?.destroy();this.v?.pause();for(const url of this.urls) URL.revokeObjectURL(url);this.urls.clear();this.fullURL=this.fitURL=this.liveURL=null;
+ }
+ render(){
+  const shell=document.createElement(this.view==='panel'?'div':'ha-card');
+  if(this.view==='panel')shell.className='page';
+  const style=document.createElement('style');style.textContent=CAMERA_IRIS_CSS+'\n'+css;
+  shell.innerHTML='<section class="surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><button hidden class="gear" type="button">⚙</button></div><div class="camera-stage"><div class="lens"><div class="optic"><img alt=""><video muted playsinline preload="auto"></video></div></div><button class="lens-target" type="button" disabled></button><button class="play" hidden type="button"></button><div class="transport" hidden><div class="rotor"><div class="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div></div><p class="error" role="status"></p></section><dialog class="detail"><div class="head"><h2></h2><button class="close" type="button"></button></div><div class="tabs row"></div><img class="full"><p class="error" role="status"></p></dialog><dialog class="fit"><div class="head"><h2></h2><button class="close" type="button"></button></div><label class="source-row"><span></span> <select></select></label><div class="fit-preview" tabindex="0"><canvas></canvas><canvas></canvas></div><canvas class="fit-lens" width="150" height="150" aria-hidden="true"></canvas><output></output><div class="row"><label><span></span> <input type="range" min=".05" max="1" step=".002"></label></div><div class="offset-grid"><label><span data-offset-label="x"></span><input data-offset="x" type="number" step="1" inputmode="numeric" disabled></label><label><span data-offset-label="y"></span><input data-offset="y" type="number" step="1" inputmode="numeric" disabled></label><small class="offset-help"></small></div><div class="row"><button class="detect" type="button"></button><button class="reset" type="button"></button><button class="save" type="button"></button></div></dialog>';
+  this.shadowRoot.replaceChildren(style,shell);
+  this.stage=this.$('.camera-stage');this.v=this.$('video');this.img=this.$('.optic img');this.play=this.$('.play');this.grip=this.$('.grip');this.rotor=this.$('.rotor');
+  this.cam=createCameraIris(this.stage,document);this.$('.camera-assistive')?.setAttribute('aria-hidden','true');
+  this.$('.gear').onclick=()=>this.openFit();this.$('.lens-target').onclick=()=>{this.haptic('medium');this.openDetail()};
+  this.play.onclick=()=>{this.haptic('medium');this.phase==='idle'?this.start():this.stop();};
+  for(const name of ['detail','fit']){
+   const dlg=this.$('.'+name);
+   dlg.querySelector('.close').onclick=()=>dlg.close();
+   dlg.addEventListener('close',()=>{++this.modalToken;if(name==='detail'){this.revoke(this.fullURL);this.fullURL=null;dlg.querySelector('img').removeAttribute('src');}else {this.fitController?.abort();this.revoke(this.fitURL);this.fitURL=null;this.fitVideo?.pause();this.fitVideo?.removeAttribute('src');this.fitVideo=null;}});
+  }
+  this.v.addEventListener('ended',()=>{if(!this.drag&&this.phase==='playing')this.stop()});
+  this.v.addEventListener('seeked',()=>{if(!this.drag&&this.phase==='playing')this.drawProgress(this.v.currentTime)});
+  this.v.addEventListener('loadedmetadata',()=>this.paintMedia(this.v,this.currentMode));
+  this.grip.addEventListener('pointerdown',e=>this.beginDrag(e));
+  this.grip.addEventListener('pointermove',e=>this.dragMove(e));
+  for(const kind of ['pointerup','pointercancel','lostpointercapture'])this.grip.addEventListener(kind,e=>{if(this.drag?.id===e.pointerId)this.releaseDrag(true)});
+  this.grip.addEventListener('keydown',e=>this.keySeek(e));this.textLabels();
+ }
+ $(sel){return this.shadowRoot.querySelector(sel)}
+ error(text=''){this.$('.surface .error').textContent=text}
+ lcd(label,value){for(const [id,t] of [['stamp-label',label],['stamp-value',value]]){const el=this.$('#'+id);if(!el)continue;el.textContent=t;el.removeAttribute('textLength');el.removeAttribute('lengthAdjust');try{if(el.getComputedTextLength()>42){el.setAttribute('textLength',42);el.setAttribute('lengthAdjust','spacingAndGlyphs')}}catch{}}}
+ textLabels(){
+  const w=this.w;
+  for(const [sel,key] of [['.hint','status'],['.detail h2','allsky'],['.fit h2','settings'],['.source-row span','choose'],['.fit label:has(input[type=range]) span','zoom'],['[data-offset-label="x"]','offsetX'],['[data-offset-label="y"]','offsetY'],['.offset-help','offsetHelp'],['.fit .detect','detect'],['.fit .reset','reset'],['.fit .save','save']])this.$(sel).textContent=w[key];
+  for(const el of this.shadowRoot.querySelectorAll('.close'))el.textContent=w.cancel;
+  for(const [sel,key] of [['.gear','settings'],['.lens-target','lens'],['.grip','seek'],['.fit-preview','summary']]){this.$(sel).setAttribute('aria-label',w[key]);this.$(sel).title=w[key];}
+  this.paintPlay();
+ }
+ async initialize(){
+  if(!this.isConnected||this.loadingConfig)return;
+  this.loadingConfig=true;
+  try {
+   const config=await this._hass.callWS({type:'allsky_player/config'});
+   if(!this.isConnected)return;
+   this.config=config;this.lang=config.language==='de'?'de':'en';const compass=this.$('[data-compass="O"]');if(compass)compass.textContent=this.lang==='de'?'O':'E';
+   this.modes=MODES.filter(k=>config.sources?.[k]);this.currentMode=this.modes.includes(this.currentMode)?this.currentMode:this.modes[0];
+   this.$('.gear').hidden=config.canConfigure===false;this.$('.lens-target').disabled=false;
+   this.textLabels();this.modeUI();this.error();
+   await this.refreshLive();
+   clearInterval(this.refreshTimer);if(this.isConnected)this.refreshTimer=setInterval(()=>{if(this.phase==='idle'&&!document.hidden)void this.refreshLive()},20000);
+  }catch{if(this.isConnected)this.error(this.w.configError);}
+  finally{this.loadingConfig=false}
+ }
+ haptic(detail){if(this.config?.haptics===false)return;this.dispatchEvent(new CustomEvent('haptic',{bubbles:true,composed:true,detail}));}
+ modeUI(){
+  const name=this.currentMode,next=this.modes?.length?this.modes[(this.modes.indexOf(name)+1)%this.modes.length]:null;
+  this.cam.setMode(name?this.w[name]:null,next?this.w[next]:null,()=>this.cycleMode());
+  const el=this.$('.wb-mode-target button');
+  el?.setAttribute('aria-label',this.w.mode+(next?' · '+this.w[next]:''));
+  if(el)el.title=this.w.mode;
+  if(this.modes?.length<2)this.$('.wb-mode-target').hidden=true;
+  this.paintPlay();
+ }
+ paintPlay(){
+  const active=this.phase==='playing'||this.phase==='loading';
+  this.play.hidden=!this.currentMode;this.play.toggleAttribute('data-stop',active);
+  const title=active?this.w.stop:this.w.play;this.play.setAttribute('aria-label',title);this.play.title=title;
+  this.play.innerHTML=active?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18l15-9z"/></svg>';
+ }
+ cycleMode(){
+  if(this.modes.length<2)return;this.haptic('medium');
+  const restart=this.phase!=='idle';this.currentMode=this.modes[(this.modes.indexOf(this.currentMode)+1)%this.modes.length];
+  this.modeUI();if(restart)this.start();
+ }
+ revoke(url){if(url&&this.urls.delete(url)) URL.revokeObjectURL(url);}
+ blobUrl(blob){const url=URL.createObjectURL(blob);this.urls.add(url);return url}
+ async readImage(source,signal){
+  const res=await this._hass.fetchWithAuth(ROOT+source,{method:'GET',signal,cache:'no-store',redirect:'error'});
+  if(!res.ok||!/^image\/(?:jpeg|png|webp|gif|avif)\b/i.test(res.headers.get('Content-Type')??''))throw new Error('image response invalid');
+  const blob=await res.blob();if(!blob.size||blob.size>35*1024*1024)throw new Error('image size invalid');
+  const modified=Date.parse(res.headers.get('Last-Modified')??'');
+  return {blob,stamp:finite(modified)?new Date(modified):new Date()};
+ }
+ paintLiveClock(){this.lastClock=null;this.lcd(this.w.received,this.liveStamp?new Intl.DateTimeFormat(this.lang==='de'?'de-DE':'en-GB',{timeStyle:'medium',hour12:false}).format(this.liveStamp):'--:--:--');}
+ async refreshLive(){
+  if(!this.config?.sources?.live||this.stillAbort)return;
+  const controller=this.stillAbort=new AbortController();
+  try{
+   const {blob,stamp}=await this.readImage('live',controller.signal);
+   if(controller.signal.aborted||!this.isConnected)return;
+   const url=this.blobUrl(blob), probe=new Image();probe.src=url;
+   try{await probe.decode();}catch(e){this.revoke(url);throw e}
+   if(controller.signal.aborted||!this.isConnected){this.revoke(url);return}
+   const previous=this.liveURL;this.liveURL=url;this.liveStamp=stamp;
+   this.img.src=url;this.paintMedia(this.img,'live',probe);
+   this.cam.show(EMPTY,'','arrival');if(this.phase==='idle')this.paintLiveClock();this.revoke(previous);
+  }catch(e){if(!controller.signal.aborted&&!this.liveURL)this.error(this.w.error);}
+  finally{if(this.stillAbort===controller)this.stillAbort=null;}
+ }
+ paintMedia(el,source,dimensions=el){
+  const w=dimensions.videoWidth||dimensions.naturalWidth,h=dimensions.videoHeight||dimensions.naturalHeight;
+  const box=frameBox(w,h,this.config?.calibration?.[source]);
+  for(const k of ['width','height','left','top'])el.style[k]=box?box[k]+'%':'';
+  el.style.objectFit=box?'fill':'contain';el.style.right=box?'auto':'';el.style.bottom=box?'auto':'';
+ }
+ async sign(key){
+  const result=await this._hass.callWS({type:'allsky_player/sign_media',source:key});
+  const u=new URL(result.path,location.origin);
+  if(u.origin!==location.origin||u.pathname!==ROOT+key)throw new Error('unexpected media URL');
+  return u.pathname+u.search;
+ }
+ openDetail(){
+  const modal=this.$('.detail'),list=modal.querySelector('.tabs');list.replaceChildren();
+  for(const source of ['live','startrails','keogram'].filter(k=>this.config?.sources?.[k])){
+   const b=document.createElement('button');b.type='button';b.textContent=this.w[source];b.onclick=()=>this.showDetail(source);list.append(b);
+  }
+  if(!modal.open)modal.showModal();void this.showDetail('live');
+ }
+ async showDetail(source){
+  const token=++this.modalToken,modal=this.$('.detail'),image=modal.querySelector('img'),out=modal.querySelector('.error');
+  out.textContent='';image.alt=this.w[source];image.removeAttribute('src');
+  try{const {blob}=await this.readImage(source);if(token!==this.modalToken||!modal.open)return;
+   const previous=this.fullURL;image.src=this.fullURL=this.blobUrl(blob);this.revoke(previous);
+  }catch{if(token===this.modalToken)out.textContent=this.w.error;}
+ }
+}
+const finite=Number.isFinite;
+Object.assign(AllskyPlayer.prototype,fitMethods,playMethods);
+class AllskyPlayerCard extends AllskyPlayer{constructor(){super();this.view='card';}}
+if(!customElements.get('allsky-player-panel'))customElements.define('allsky-player-panel',AllskyPlayer);
+if(!customElements.get('allsky-player-card'))customElements.define('allsky-player-card',AllskyPlayerCard);
+window.customCards??=[];
+if(!window.customCards.some(card=>card.type==='allsky-player-card'))window.customCards.push({type:'allsky-player-card',name:'Allsky Player',description:'Allsky live image, archives and timelapses.',preview:false});

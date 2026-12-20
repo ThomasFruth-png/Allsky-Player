@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
+.env*
+secrets.yaml
+.storage/
+configuration.yaml
+*.log
+*.zip

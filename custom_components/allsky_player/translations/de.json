@@ -1,0 +1,58 @@
+{
+  "title": "Allsky Player",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mit Allsky verbinden",
+        "description": "Gib die Allsky-Adresse ein, die Home Assistant erreichen kann, z. B. http://allsky.local. Verwende Zugangsdaten nur bei HTTP-Basisauthentifizierung.",
+        "data": {
+          "base_url": "Allsky-Adresse",
+          "preset": "Allsky-Variante",
+          "username": "Benutzername (optional)",
+          "password": "Passwort (optional)",
+          "language": "Sprache des Players",
+          "haptics": "Haptisches Feedback"
+        }
+      },
+      "reconfigure": {
+        "title": "Allsky-Verbindung neu konfigurieren",
+        "description": "Gib die Allsky-Adresse ein, die Home Assistant erreichen kann, z. B. http://allsky.local. Verwende Zugangsdaten nur bei HTTP-Basisauthentifizierung. Lass das Passwort leer, um es bei unveränderter Adresse und unverändertem Benutzernamen zu behalten.",
+        "data": {
+          "base_url": "Allsky-Adresse",
+          "preset": "Allsky-Variante",
+          "username": "Benutzername (optional)",
+          "password": "Passwort (optional)",
+          "language": "Sprache des Players",
+          "haptics": "Haptisches Feedback",
+          "clear_password": "Gespeichertes Passwort löschen"
+        }
+      },
+      "sources": {
+        "title": "Medienquellen",
+        "description": "Pfade relativ zur Allsky-Adresse oder vollständige URLs mit derselben Herkunft. Nur das Livebild ist Pflicht. Aktiviere „Nur testen“, um zu prüfen, ohne zu speichern.",
+        "data": {
+          "live": "Livebild",
+          "mini": "Mini-Zeitraffer",
+          "day": "Tag-Zeitraffer",
+          "night": "Nacht-Zeitraffer",
+          "full24": "24-Stunden-Zeitraffer",
+          "startrails": "Sternspuren",
+          "keogram": "Keogramm",
+          "test_only": "Nur testen, noch nicht speichern"
+        }
+      }
+    },
+    "error": {
+      "invalid_base": "Gib eine gültige HTTP- oder HTTPS-Adresse an.",
+      "cannot_connect": "Die Allsky-Adresse ist von Home Assistant aus nicht erreichbar.",
+      "invalid_auth": "Allsky verweigert den Zugriff. Prüfe Benutzername und Passwort.",
+      "invalid_source": "Gib einen Pfad oder eine Adresse auf demselben Allsky-Server an.",
+      "invalid_media": "Die Quelle liefert kein unterstütztes Bild oder Video.",
+      "required_live": "Das Livebild ist erforderlich.",
+      "test_success": "Alle ausgefüllten Quellen wurden erfolgreich geprüft. Deaktiviere „Nur testen“ und bestätige zum Speichern."
+    },
+    "abort": {
+      "single_instance_allowed": "Allsky Player wurde bereits eingerichtet."
+    }
+  }
+}

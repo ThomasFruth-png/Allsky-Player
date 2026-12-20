@@ -1,0 +1,146 @@
+"""Home Assistant lifecycle for the standalone Allsky Player."""
+from __future__ import annotations
+
+from datetime import timedelta
+from pathlib import Path
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http.auth import async_sign_path
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.typing import ConfigType
+
+from .const import DOMAIN, MEDIA_PATH, PANEL, PLAYER_MODULE, SOURCE_KEYS, STATIC_PATH, TITLE
+from .media import AllskyMediaView, current_entry
+
+
+async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
+    """Register routes once; an unloaded entry serves no media."""
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(STATIC_PATH, str(Path(__file__).parent / "www"), False)]
+    )
+    hass.http.register_view(AllskyMediaView(hass))
+    for handler in (ws_config, ws_sign_media, ws_save_calibration):
+        websocket_api.async_register_command(hass, handler)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Register the sidebar panel and enable the independent dashboard card."""
+    if current_entry(hass) is not None:
+        return False
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=PANEL,
+        webcomponent_name="allsky-player-panel",
+        sidebar_title=TITLE,
+        sidebar_icon="mdi:camera",
+        module_url=PLAYER_MODULE,
+    )
+    frontend.add_extra_js_url(hass, PLAYER_MODULE)
+    hass.data.setdefault(DOMAIN, {})["entry"] = entry
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Remove entry and the panel without leaving any active media proxies."""
+    if (loaded := current_entry(hass)) is None or loaded.entry_id != entry.entry_id:
+        return True
+    hass.data[DOMAIN].pop("entry", None)
+    frontend.async_remove_panel(hass, PANEL)
+    frontend.remove_extra_js_url(hass, PLAYER_MODULE)
+    return True
+
+
+def _entry(hass: HomeAssistant, connection, msg: dict[str, Any]) -> ConfigEntry | None:
+    if (entry := current_entry(hass)) is None:
+        connection.send_error(msg["id"], "not_found", "Allsky Player is not configured")
+    return entry
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/config"})
+@callback
+def ws_config(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Do not return the Allsky host, paths, or credentials to a browser."""
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    connection.send_result(
+        msg["id"],
+        {
+            "sources": {key: bool(entry.data.get("sources", {}).get(key)) for key in SOURCE_KEYS},
+            "language": entry.data.get("language", "en"),
+            "haptics": entry.data.get("haptics", True),
+            "calibration": entry.data.get("calibration", {}),
+            "canConfigure": connection.user.is_admin,
+        },
+    )
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/sign_media", vol.Required("source"): vol.In(SOURCE_KEYS)}
+)
+@callback
+def ws_sign_media(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Sign an exact configured source under the caller's HA refresh token."""
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    source = msg["source"]
+    if not entry.data.get("sources", {}).get(source):
+        connection.send_error(msg["id"], "not_found", "Allsky source is not configured")
+        return
+    if not connection.refresh_token_id:
+        connection.send_error(msg["id"], "unauthorized", "Home Assistant authentication is required")
+        return
+    path = async_sign_path(
+        hass, f"{MEDIA_PATH}/{source}", timedelta(hours=1),
+        refresh_token_id=connection.refresh_token_id,
+    )
+    connection.send_result(msg["id"], {"path": path})
+
+
+_CENTRE = vol.All(vol.Coerce(float), vol.Range(min=0.0, max=1.0))
+_RADIUS = vol.All(vol.Coerce(float), vol.Range(min=0.01, max=2.0))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/save_calibration",
+        vol.Required("source"): vol.In(SOURCE_KEYS),
+        vol.Required("calibration"): vol.Any(None, vol.Schema(
+            {vol.Required("x"): _CENTRE, vol.Required("y"): _CENTRE, vol.Required("r"): _RADIUS}
+        )),
+    }
+)
+@callback
+def ws_save_calibration(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Persist only finite normalized calibration values for configured media."""
+    if not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Only an administrator can save the fit")
+        return
+    if (entry := _entry(hass, connection, msg)) is None:
+        return
+    source = msg["source"]
+    if not entry.data.get("sources", {}).get(source):
+        connection.send_error(msg["id"], "not_found", "Allsky source is not configured")
+        return
+    if source in ("startrails", "keogram"):
+        connection.send_error(msg["id"], "invalid_format", "This source uses its original frame")
+        return
+    if msg["calibration"] is None:
+        fits = dict(entry.data.get("calibration", {}))
+        fits.pop(source, None)
+        hass.config_entries.async_update_entry(entry, data={**entry.data, "calibration": fits})
+        connection.send_result(msg["id"], {"calibration": None})
+        return
+    calibration = {key: msg["calibration"][key] for key in ("x", "y", "r")}
+    if not (0 <= calibration["x"] <= 1 and 0 <= calibration["y"] <= 1
+            and 0.01 <= calibration["r"] <= 2):
+        connection.send_error(msg["id"], "invalid_format", "Invalid fit values")
+        return
+    fits = {**entry.data.get("calibration", {}), source: calibration}
+    hass.config_entries.async_update_entry(entry, data={**entry.data, "calibration": fits})
+    connection.send_result(msg["id"], {"calibration": calibration})

@@ -1,0 +1,20 @@
+{
+  "domain": "allsky_player",
+  "name": "Allsky Player",
+  "dependencies": [
+    "http",
+    "websocket_api",
+    "frontend",
+    "panel_custom"
+  ],
+  "codeowners": [
+    "@ThomasFruth-png"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/ThomasFruth-png/Allsky-Player#readme",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.1.2",
+  "issue_tracker": "https://github.com/ThomasFruth-png/Allsky-Player/issues"
+}

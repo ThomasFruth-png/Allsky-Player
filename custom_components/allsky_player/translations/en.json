@@ -1,0 +1,58 @@
+{
+  "title": "Allsky Player",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Allsky",
+        "description": "Enter the Allsky address that Home Assistant can reach, for example http://allsky.local. Supply credentials only if your Allsky server uses HTTP Basic authentication.",
+        "data": {
+          "base_url": "Allsky address",
+          "preset": "Allsky software",
+          "username": "Username (optional)",
+          "password": "Password (optional)",
+          "language": "Player language",
+          "haptics": "Haptic feedback"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the Allsky connection",
+        "description": "Enter the Allsky address that Home Assistant can reach, for example http://allsky.local. Supply credentials only if your Allsky server uses HTTP Basic authentication. Leave the password empty to keep it if the address and username are unchanged.",
+        "data": {
+          "base_url": "Allsky address",
+          "preset": "Allsky software",
+          "username": "Username (optional)",
+          "password": "Password (optional)",
+          "language": "Player language",
+          "haptics": "Haptic feedback",
+          "clear_password": "Clear the stored password"
+        }
+      },
+      "sources": {
+        "title": "Media sources",
+        "description": "Use paths relative to the Allsky address, or full URLs on the same origin. Only the live image is required. Select Test only to check the sources without saving.",
+        "data": {
+          "live": "Live image",
+          "mini": "Mini timelapse",
+          "day": "Day timelapse",
+          "night": "Night timelapse",
+          "full24": "24-hour timelapse",
+          "startrails": "Star trails",
+          "keogram": "Keogram",
+          "test_only": "Test only, do not save yet"
+        }
+      }
+    },
+    "error": {
+      "invalid_base": "Enter a valid HTTP or HTTPS address.",
+      "cannot_connect": "Home Assistant could not connect to Allsky.",
+      "invalid_auth": "Allsky denied access. Check the username and password.",
+      "invalid_source": "Enter a media path or URL on the configured Allsky origin.",
+      "invalid_media": "The source did not return a supported image or video.",
+      "required_live": "A live image source is required.",
+      "test_success": "All entered sources passed. Turn off Test only and submit again to save."
+    },
+    "abort": {
+      "single_instance_allowed": "Allsky Player is already configured."
+    }
+  }
+}
