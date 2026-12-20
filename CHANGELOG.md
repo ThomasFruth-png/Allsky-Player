@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Added the Allsky Player integration icon for Home Assistant, including a high-resolution variant.
+
 ## 0.1.3
 
 - Fixed a browser error that left the Home Assistant sidebar panel and dashboard card blank when opened.
