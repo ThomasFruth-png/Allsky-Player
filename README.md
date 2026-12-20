@@ -32,10 +32,14 @@ If you intentionally hid the panel in your Home Assistant sidebar, unhide it the
 | --- | --- | --- |
 | Live image | `/current/image.jpg` | `/indi-allsky/latestimage` |
 | Mini | `/current/mini-timelapse.mp4`, if enabled | Separately published mini clip, if available |
-| Day and night | Your separately published day/night MP4 paths | `/indi-allsky/latesttimelapse?night=0` and `/indi-allsky/latesttimelapse?night=1` |
-| 24-hour clip | The combined clip path, if produced | The combined clip path, if produced |
-| Star trails | Your latest star-trails image URL | `/indi-allsky/lateststartrail` |
-| Keogram | Your latest keogram image URL | `/indi-allsky/latestkeogram?night=1` |
+| Day and night | Optional: enter your own separate Day and Night MP4 URLs; otherwise leave blank | `/indi-allsky/latesttimelapse?night=0` and `/indi-allsky/latesttimelapse?night=1` |
+| 24-hour clip | `/allsky/videos/allsky-YYYYMMDD.mp4` | The combined clip path, if produced |
+| Star trails | `/allsky/startrails/startrails-YYYYMMDD.jpg` | `/indi-allsky/lateststartrail` |
+| Keogram | `/allsky/keograms/keogram-YYYYMMDD.jpg` | `/indi-allsky/latestkeogram?night=1` |
+
+**AllskyTeam:** For a typical local Pi installation, enter the server origin (for example `http://allsky.local`) as the Allsky address. The Allsky preset only suggests the live image and Mini when those URLs respond. Enter archive paths manually. Replace `YYYYMMDD` with the date of an existing capture (for example `20261219`), and use the extension actually served (`.jpg` or `.png` for images). A date-specific URL stays on that date. To keep showing the newest archive file, use a stable media URL if your Allsky server publishes one.
+
+Use the **24-hour timelapse** field for the regular AllskyTeam archive MP4; leave **Day** and **Night** blank unless your setup publishes distinct clips. If a path differs on your setup, open the media on the Allsky Website and copy the direct image or video URL, not the gallery page. See the [AllskyTeam website setup guide](https://allskyteam.github.io/allsky/allsky_guide/settings/website.html) and [AllskyTeam timelapse guide](https://allskyteam.github.io/allsky/allsky_guide/howtos/timelapse.html).
 
 See the [INDI-AllSky redirect documentation](https://github.com/aaronwmorris/indi-allsky/wiki/Redirect-Views). The player does not capture images, generate timelapses or modify source files.
 
