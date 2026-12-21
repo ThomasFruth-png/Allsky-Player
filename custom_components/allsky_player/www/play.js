@@ -1,5 +1,5 @@
 import {parseCaptureTimeline} from './media-time.js';
-import {seekClock} from './lcd.js?v=0.1.7';
+import {seekClock} from './lcd.js?v=0.1.8';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){
@@ -84,7 +84,7 @@ export const playMethods={
   const duration=this.v.duration, f=fin(duration)&&duration>0?cap(time/duration):0;
   if(this.isLCD){
    if(!this.drag)this.grip.value=String(Math.round(f*1000));
-   this.grip.style.setProperty('--pos',(f*100)+'%');
+   this.grip.parentElement.style.setProperty('--pos',(f*100)+'%');
    const label=seekClock(time)+' / '+seekClock(duration);
    const count=this.$('.seek-clock');if(count.textContent!==label){count.textContent=label;this.grip.setAttribute('aria-valuetext',label);}
   }else{

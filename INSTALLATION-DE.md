@@ -1,4 +1,4 @@
-# Allsky Player 0.1.7 · manuell testen
+# Allsky Player 0.1.8 · manuell testen
 
 1. Sichere deinen bestehenden Ordner `/config/custom_components/allsky_player`, falls du schon eine Version installiert hast.
 2. Entpacke die ZIP und kopiere den enthaltenen Ordner `custom_components/allsky_player` vollständig in `/config/custom_components`. Bei einem Update ersetzt er den bisherigen Integrationsordner. Die Integration in Home Assistant nicht löschen und die Kamera nicht neu einrichten.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8
+
+- Unified the header subtitle and kept the small LCD status label readable.
+- Moved the seek bar onto the lower LCD bezel without covering any image pixels. The card keeps the same height when playback starts or stops.
+- Enlarged Play/Stop and its touch target; the rear LIVE LED now pulses in live mode and turns off during timelapse playback.
+
 ## 0.1.7
 
 - Added the rear LCD, a full-frame alternative for rectangular camera output.

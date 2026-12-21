@@ -1,10 +1,10 @@
 import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
-import css from './style.js?v=0.1.7';
-import words from './language.js?v=0.1.7';
-import {fitMethods, frameBox} from './fit.js?v=0.1.7';
-import {playMethods} from './play.js?v=0.1.7';
-import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.7';
-import './editor.js?v=0.1.7';
+import css from './style.js?v=0.1.8';
+import words from './language.js?v=0.1.8';
+import {fitMethods, frameBox} from './fit.js?v=0.1.8';
+import {playMethods} from './play.js?v=0.1.8';
+import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.8';
+import './editor.js?v=0.1.8';
 export const MODES=['mini','day','night','full24'];
 export const ROOT='/api/allsky_player/media/';
 const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -139,7 +139,7 @@ class AllskyPlayer extends HTMLElement {
  }
  textLCD(){
   const w=this.w, t=lcdText[this.uiLanguage];
-  this.$('.hint').textContent=t.full;this.$('.detail h2').textContent=w.allsky;
+  this.$('.hint').textContent=w.status;this.$('.detail h2').textContent=w.allsky;
   this.$('.lcd-fit h2').textContent=w.settings;this.$('.lcd-scale label').textContent=t.scale;
   this.$('.lcd-reset').textContent=t.reset;this.$('.lcd-setting-hint').textContent=this.view==='card'?t.preview:'';
   this.$('.lcd-crop').textContent=t[this.lcdZoom>100?'crop':'fit'];
@@ -226,7 +226,9 @@ class AllskyPlayer extends HTMLElement {
   if(this.modes?.length<2)this.$('.wb-mode-target').hidden=true;
   this.paintPlay();
  }
+ paintLCDLive(){if(this.isLCD)this.stage?.toggleAttribute('data-lcd-live',this.phase==='idle'&&Boolean(this.liveURL));}
  paintPlay(){
+  this.paintLCDLive();
   const active=this.phase==='playing'||this.phase==='loading';
   this.play.hidden=!this.currentMode;this.play.dataset.phase=this.phase;this.play.toggleAttribute('data-stop',this.phase==='playing');
   const title=active?this.w.stop:this.w.play;this.play.setAttribute('aria-label',title);this.play.title=title;
@@ -247,7 +249,7 @@ class AllskyPlayer extends HTMLElement {
   const modified=Date.parse(res.headers.get('Last-Modified')??'');
   return {blob,stamp:finite(modified)?new Date(modified):new Date()};
  }
- paintLiveClock(){this.lastClock=null;this.lcd(this.w.received,this.liveStamp?new Intl.DateTimeFormat(this.uiLanguage==='de'?'de-DE':'en-GB',{timeStyle:'medium',hour12:false}).format(this.liveStamp):'--:--:--');}
+ paintLiveClock(){this.paintLCDLive();this.lastClock=null;this.lcd(this.w.received,this.liveStamp?new Intl.DateTimeFormat(this.uiLanguage==='de'?'de-DE':'en-GB',{timeStyle:'medium',hour12:false}).format(this.liveStamp):'--:--:--');}
  async refreshLive(){
   if(!this.config?.sources?.live||this.stillAbort)return;
   const controller=this.stillAbort=new AbortController();

@@ -69,7 +69,7 @@ view: lcd
 lcd_zoom: 100
 ```
 
-The rear housing keeps its proportions. The LCD reads the aspect ratio from each live image or timelapse. **100%** shows the full frame, smaller values shrink it, and larger values crop the edges without stretching. Adjust the starting size per card, or use the rear gear for a temporary adjustment. The seek bar appears below the camera during playback. Tap the LCD to open the full-frame, star trails and keogram viewer.
+The rear housing keeps its proportions. The LCD reads the aspect ratio from each live image or timelapse. **100%** shows the full frame, smaller values shrink it, and larger values crop the edges without stretching. Adjust the starting size per card, or use the rear gear for a temporary adjustment. The seek bar appears along the lower edge of the LCD frame during playback, outside the picture. Tap the LCD to open the full-frame, star trails and keogram viewer.
 
 ## Release status
 
