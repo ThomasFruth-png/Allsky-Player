@@ -1,5 +1,5 @@
 import {detectImageCircle} from './circle.js';
-import {waitVideo} from './play.js?v=0.1.9';
+import {waitVideo} from './play.js?v=0.1.12';
 const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(v,h));
 const clean=f=>f&&[f.x,f.y,f.r].every(Number.isFinite)&&f.r>.03?{x:clamp(f.x),y:clamp(f.y),r:clamp(f.r,.035,1)}:null;
 export function offsetPixels(position, size) {
@@ -20,7 +20,7 @@ export const fitMethods={
   select.replaceChildren(...['live',...this.modes].filter(k=>this.config?.sources?.[k]).map(k=>new Option(this.w[k],k)));
   select.onchange=()=>this.loadFit(select.value);
   dlg.querySelector('.fit-status').textContent='';dlg.querySelector('.save').disabled=true;
-  dlg.querySelector('input[type=range]').oninput=e=>{if(!this.fitFrame)return;if(!this.candidate)this.candidate={x:.5,y:.5,r:.48};this.candidate.r=+e.target.value;this.redrawFit()};
+  dlg.querySelector('.fit-radius').oninput=e=>{if(!this.fitFrame)return;if(!this.candidate)this.candidate={x:.5,y:.5,r:.48};this.candidate.r=+e.target.value;this.redrawFit()};
   for(const [axis,key] of [['x','width'],['y','height']]){
    const input=dlg.querySelector('[data-offset="'+axis+'"]');
    input.oninput=()=>{
@@ -44,7 +44,7 @@ export const fitMethods={
    if(!delta||!this.fitFrame)return;e.preventDefault();if(!this.candidate)this.candidate={x:.5,y:.5,r:.48};
    this.candidate.x=clamp(this.candidate.x+delta[0]);this.candidate.y=clamp(this.candidate.y+delta[1]);this.redrawFit();
   };
-  this.showPlayerDialog(dlg);void this.loadFit('live');
+  this.beginCompass();this.showPlayerDialog(dlg);void this.loadFit('live');
  },
  async loadFit(source){
   const token=++this.modalToken,dlg=this.$('.fit'),out=dlg.querySelector('.fit-status');
@@ -87,7 +87,7 @@ export const fitMethods={
   ctx.clearRect(0,0,b.width,b.height);
   const f=this.candidate,handle=this.$('.fit-drag-handle');
   handle.style.left=((f?.x??.5)*100)+'%';handle.style.top=((f?.y??.5)*100)+'%';handle.hidden=false;
-  this.$('.fit input[type=range]').value=String(f?.r??.48);
+  this.$('.fit-radius').value=String(f?.r??.48);
   for(const [axis,key] of [['x','width'],['y','height']]){
    const field=this.$('[data-offset="'+axis+'"]'), size=this.fitOriginal[key], limit=Math.floor(size/2);
    field.min=String(-limit); field.max=String(limit); field.disabled=false;
@@ -96,7 +96,7 @@ export const fitMethods={
   const result=this.$('.fit-lens'),dst=result.getContext('2d');dst.clearRect(0,0,result.width,result.height);const fit=frameBox(a.width,a.height,f);if(fit){const k=result.width/100;dst.drawImage(a,fit.left*k,fit.top*k,fit.width*k,fit.height*k);}else{const k=Math.min(result.width/a.width,result.height/a.height),w=a.width*k,h=a.height*k;dst.drawImage(a,(result.width-w)/2,(result.height-h)/2,w,h);}
   if(!f)return;
   const cx=a.width*f.x,cy=a.height*f.y, r=Math.min(a.width,a.height)*f.r;
-  ctx.strokeStyle='#9ce7a8';ctx.lineWidth=Math.max(1.5,a.width/325);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();const mark=Math.max(5,a.width/75);
+  ctx.strokeStyle='#9ce7a8';ctx.lineWidth=Math.max(1.5,a.width/325);ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();this.drawCompassPreview(ctx,cx,cy,r);const mark=Math.max(5,a.width/75);
   ctx.beginPath();ctx.moveTo(cx-mark,cy);ctx.lineTo(cx+mark,cy);ctx.moveTo(cx,cy-mark);ctx.lineTo(cx,cy+mark);ctx.stroke();
  },
  async saveFit(){

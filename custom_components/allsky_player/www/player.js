@@ -1,10 +1,11 @@
 import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
-import css from './style.js?v=0.1.9';
-import words from './language.js?v=0.1.9';
-import {fitMethods, frameBox} from './fit.js?v=0.1.9';
-import {playMethods} from './play.js?v=0.1.9';
-import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.9';
-import './editor.js?v=0.1.9';
+import css from './style.js?v=0.1.12';
+import words from './language.js?v=0.1.12';
+import {fitMethods, frameBox} from './fit.js?v=0.1.12';
+import {playMethods} from './play.js?v=0.1.12';
+import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.12';
+import './editor.js?v=0.1.12';
+import {compassMethods, compassMarkup, compassCSS} from './compass.js?v=0.1.12';
 export const MODES=['mini','day','night','full24'];
 export const ROOT='/api/allsky_player/media/';
 const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -51,13 +52,12 @@ class AllskyPlayer extends HTMLElement {
   if(this.isLCD){this.renderLCD();return;}
   const shell=document.createElement(this.view==='panel'?'div':'ha-card');
   if(this.view==='panel')shell.className='page';
-  const style=document.createElement('style');style.textContent=CAMERA_IRIS_CSS+'\n'+css+lcdCSS;
-  shell.innerHTML='<section class="surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><div class="top-actions"><button hidden class="view-switch" type="button"></button><button hidden class="gear" type="button">⚙</button></div></div><div class="camera-clearance"><div class="camera-stage"><div class="lens"><div class="optic"><img alt=""><video muted playsinline preload="auto"></video></div></div><button class="lens-target" type="button" disabled></button><button class="play" hidden type="button"></button><div class="transport" hidden><div class="rotor"><div class="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div></div></div><p class="error" role="status"></p></section><dialog class="detail" aria-labelledby="detail-title"><div class="head"><h2 id="detail-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="tabs row"></div><img class="full"><p class="error" role="status"></p></div></dialog><dialog class="fit" aria-labelledby="fit-title"><div class="head"><h2 id="fit-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="orientation"><label><input class="show-cardinals" type="checkbox"><span></span></label><label><input class="swap-ew" type="checkbox" aria-describedby="orientation-help"><span></span></label><small class="hint" id="orientation-help"></small><output class="orientation-status" role="status"></output></div><h3 class="fit-heading"></h3><label class="source-row"><span></span> <select></select></label><div class="fit-preview" tabindex="0"><canvas></canvas><canvas class="fit-overlay"></canvas><span class="fit-drag-handle" hidden aria-hidden="true"></span></div><canvas class="fit-lens" width="150" height="150" aria-hidden="true"></canvas><output class="fit-status" role="status"></output><div class="row"><label><span></span> <input type="range" min=".05" max="1" step=".002"></label></div><div class="offset-grid"><label><span data-offset-label="x"></span><input data-offset="x" type="number" step="1" inputmode="numeric" disabled></label><label><span data-offset-label="y"></span><input data-offset="y" type="number" step="1" inputmode="numeric" disabled></label><small class="offset-help"></small></div><div class="row fit-actions"><button class="detect" type="button"></button><button class="reset" type="button"></button><button class="save" type="button"></button></div></div></dialog>';
+  const style=document.createElement('style');style.textContent=CAMERA_IRIS_CSS+'\n'+css+lcdCSS+compassCSS;
+  shell.innerHTML='<section class="surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><div class="top-actions"><button hidden class="view-switch" type="button"></button><button hidden class="gear" type="button">⚙</button></div></div><div class="camera-clearance"><div class="camera-stage"><div class="lens"><div class="optic"><img alt=""><video muted playsinline preload="auto"></video></div></div><button class="lens-target" type="button" disabled></button><button class="play" hidden type="button"></button><div class="transport" hidden><div class="rotor"><div class="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div></div></div></div></div><p class="error" role="status"></p></section><dialog class="detail" aria-labelledby="detail-title"><div class="head"><h2 id="detail-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="tabs row"></div><img class="full"><p class="error" role="status"></p></div></dialog><dialog class="fit" aria-labelledby="fit-title"><div class="head"><h2 id="fit-title"></h2><button class="close" type="button"></button></div><div class="dialog-body">'+compassMarkup+'<h3 class="fit-heading"></h3><label class="source-row"><span></span> <select></select></label><div class="fit-preview" tabindex="0"><canvas></canvas><canvas class="fit-overlay"></canvas><span class="fit-drag-handle" hidden aria-hidden="true"></span></div><canvas class="fit-lens" width="150" height="150" aria-hidden="true"></canvas><output class="fit-status" role="status"></output><div class="row"><label><span></span> <input class="fit-radius" type="range" min=".05" max="1" step=".002"></label></div><div class="offset-grid"><label><span data-offset-label="x"></span><input data-offset="x" type="number" step="1" inputmode="numeric" disabled></label><label><span data-offset-label="y"></span><input data-offset="y" type="number" step="1" inputmode="numeric" disabled></label><small class="offset-help"></small></div><div class="row fit-actions"><button class="detect" type="button"></button><button class="reset" type="button"></button><button class="save" type="button"></button></div></div></dialog>';
   this.shadowRoot.replaceChildren(style,shell);this.bindPanelSwitch();
   this.stage=this.$('.camera-stage');this.v=this.$('video');this.img=this.$('.optic img');this.play=this.$('.play');this.grip=this.$('.grip');this.rotor=this.$('.rotor');
   this.cam=createCameraIris(this.stage,document);this.$('.camera-assistive')?.setAttribute('aria-hidden','true');
-  this.$('.swap-ew').onchange=e=>void this.saveCompass({swap:e.currentTarget.checked});
-  this.$('.show-cardinals').onchange=e=>void this.saveCompass({visible:e.currentTarget.checked});
+  this.bindCompass();
   this.$('.gear').onclick=()=>this.openFit();this.$('.lens-target').onclick=()=>{this.haptic('medium');this.openDetail()};
   this.play.onclick=()=>{this.haptic('medium');this.phase==='idle'?this.start():this.stop();};
   for(const name of ['detail','fit']){
@@ -99,10 +99,11 @@ class AllskyPlayer extends HTMLElement {
   this.v.addEventListener('ended',()=>{if(!this.drag&&this.phase==='playing')this.stop()});
   this.v.addEventListener('seeked',()=>{if(!this.drag&&this.phase==='playing')this.drawProgress(this.v.currentTime)});
   for(const event of ['loadedmetadata','resize'])this.v.addEventListener(event,()=>this.paintMedia(this.v,this.currentMode));
-  this.grip.addEventListener('pointerdown',e=>this.beginLCDDrag(e));
-  this.grip.addEventListener('pointermove',e=>this.moveLCDDrag(e));
+  this.seekHit=this.$('.lcd-seek-hit');
+  this.seekHit.addEventListener('pointerdown',e=>this.beginLCDDrag(e));
+  this.seekHit.addEventListener('pointermove',e=>this.moveLCDDrag(e));
   this.grip.addEventListener('input',()=>this.seekLCD(+this.grip.value/1000));
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])this.grip.addEventListener(event,e=>{
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])this.seekHit.addEventListener(event,e=>{
    if(this.drag?.id!==e.pointerId)return;
    if(event==='pointerup')this.moveLCDDrag(e);
    this.releaseDrag(true);
@@ -144,10 +145,9 @@ class AllskyPlayer extends HTMLElement {
  beginLCDDrag(event){
   const bounds=this.lcdSeekBounds();
   if(event.button!==0||this.phase!=='playing'||this.drag||!bounds)return;
-  // The rendered grip and the browser's invisible range thumb need not align.
-  // Capture the pointer and map to the actual bezel instead of the native thumb.
-  try{this.grip.setPointerCapture(event.pointerId)}catch{return}
-  event.preventDefault();this.grip.focus({preventScroll:true});this.haptic('light');
+  try{this.seekHit.setPointerCapture(event.pointerId)}catch{return}
+  event.preventDefault();if(event.pointerType==='mouse')this.grip.focus({preventScroll:true});
+  this.seekHit.setAttribute('data-drag','');this.haptic('light');
   this.drag={id:event.pointerId,f:0,lcd:true,prevStamp:-Infinity};this.v.pause();
   this.moveLCDDrag(event);
   const drag=this.drag;
@@ -196,34 +196,10 @@ class AllskyPlayer extends HTMLElement {
  textLabels(){
   this.textPanelSwitch();if(this.isLCD){this.textLCD();return;}
   const w=this.w;
-  for(const [sel,key] of [['.hint','status'],['.detail h2','allsky'],['.fit h2','settings'],['.fit-heading','fitTitle'],['.orientation .swap-ew + span','swapEW'],['.orientation .show-cardinals + span','showCardinals'],['#orientation-help','swapHelp'],['.source-row span','choose'],['.fit label:has(input[type=range]) span','zoom'],['[data-offset-label="x"]','offsetX'],['[data-offset-label="y"]','offsetY'],['.offset-help','offsetHelp'],['.fit .detect','detect'],['.fit .reset','reset'],['.fit .save','save']])this.$(sel).textContent=w[key];
+  for(const [sel,key] of [['.hint','status'],['.detail h2','allsky'],['.fit h2','settings'],['.fit-heading','fitTitle'],['.source-row span','choose'],['.fit label:has(.fit-radius) span','zoom'],['[data-offset-label="x"]','offsetX'],['[data-offset-label="y"]','offsetY'],['.offset-help','offsetHelp'],['.fit .detect','detect'],['.fit .reset','reset'],['.fit .save','save']])this.$(sel).textContent=w[key];
   for(const el of this.shadowRoot.querySelectorAll('.close'))el.textContent=w.cancel;
   for(const [sel,key] of [['.gear','settings'],['.lens-target','lens'],['.grip','seek'],['.fit-preview','summary']]){this.$(sel).setAttribute('aria-label',w[key]);this.$(sel).title=w[key];}
-  this.paintCompass();this.paintPlay();
- }
- paintCompass(){
-  const swap=this.config?.swapEW===true, east=this.uiLanguage==='de'?'O':'E';
-  for(const [side,x,label] of [['W','-93.8',swap?east:'W'],['O','93.8',swap?'W':east]]){
-   this.$('[data-compass="'+side+'"]').textContent=label;
-   const engraving=this.$('#wb-compass-engraving g[aria-hidden] text[x="'+x+'"]');
-   if(engraving)engraving.textContent=label;
-  }
-  const visible=this.config?.showCardinals!==false;
-  this.stage.toggleAttribute('data-hide-cardinals',!visible);
-  this.$('.swap-ew').checked=swap;
-  this.$('.show-cardinals').checked=visible;
- }
- async saveCompass(changes){
-  if(!this.config||this.config.canConfigure===false)return;
-  const inputs=[this.$('.swap-ew'),this.$('.show-cardinals')],status=this.$('.orientation-status');
-  for(const input of inputs)input.disabled=true;
-  status.textContent='';
-  const config=this.config;
-  try{const result=await this._hass.callWS({type:'allsky_player/save_compass',...changes});
-   if(typeof result?.swap!=='boolean'||typeof result?.visible!=='boolean')throw Error('invalid compass response');
-   if(this.config===config){config.swapEW=result.swap;config.showCardinals=result.visible;status.textContent=this.w.swapSaved;}
-  }catch(error){if(this.config===config)status.textContent=['unknown_command','invalid_format'].includes(error?.code)?this.w.restartHint:this.w.swapError;}
-  finally{if(this.config===config)this.paintCompass();for(const input of inputs)input.disabled=false;}
+  this.textCompass();this.paintCompass();this.paintPlay();
  }
  async initialize(){
   if(!this.isConnected||this.loadingConfig)return;
@@ -330,7 +306,7 @@ class AllskyPlayer extends HTMLElement {
  }
 }
 const finite=Number.isFinite;
-Object.assign(AllskyPlayer.prototype,fitMethods,playMethods);
+Object.assign(AllskyPlayer.prototype,fitMethods,playMethods,compassMethods);
 class AllskyPlayerCard extends AllskyPlayer{constructor(){super();this.view='card';}}
 if(!customElements.get('allsky-player-panel'))customElements.define('allsky-player-panel',AllskyPlayer);
 if(!customElements.get('allsky-player-card'))customElements.define('allsky-player-card',AllskyPlayerCard);

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from math import isfinite
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,8 @@ def ws_config(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
             "language": entry.data.get("language", "en"),
             "haptics": entry.data.get("haptics", True),
             "swapEW": entry.data.get("swap_east_west", False),
+            "swapNS": entry.data.get("swap_north_south", False),
+            "compassAngle": entry.data.get("compass_angle", 0),
             "showCardinals": entry.data.get("show_cardinals", True),
             "calibration": entry.data.get("calibration", {}),
             "canConfigure": connection.user.is_admin,
@@ -152,12 +155,14 @@ def ws_save_calibration(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     {
         vol.Required("type"): f"{DOMAIN}/save_compass",
         vol.Optional("swap"): bool,
+        vol.Optional("swapNS"): bool,
+        vol.Optional("angle"): vol.All(vol.Coerce(float), vol.Range(min=0, max=359.9)),
         vol.Optional("visible"): bool,
     }
 )
 @callback
 def ws_save_compass(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
-    """Persist the ring label order without changing any media settings."""
+    """Persist compass orientation, without modifying the image or calibration."""
     if not connection.user.is_admin:
         connection.send_error(msg["id"], "unauthorized", "Only an administrator can save the compass")
         return
@@ -168,8 +173,21 @@ def ws_save_compass(hass: HomeAssistant, connection, msg: dict[str, Any]) -> Non
         data["swap_east_west"] = msg["swap"]
     if "visible" in msg:
         data["show_cardinals"] = msg["visible"]
+    if "swapNS" in msg:
+        data["swap_north_south"] = msg["swapNS"]
+    if "angle" in msg:
+        if not isfinite(msg["angle"]):
+            connection.send_error(msg["id"], "invalid_format", "Invalid compass angle")
+            return
+        data["compass_angle"] = round(msg["angle"], 1)
     if data != entry.data:
         hass.config_entries.async_update_entry(entry, data=data)
     connection.send_result(
-        msg["id"], {"swap": data.get("swap_east_west", False), "visible": data.get("show_cardinals", True)}
+        msg["id"],
+        {
+            "swap": data.get("swap_east_west", False),
+            "swapNS": data.get("swap_north_south", False),
+            "angle": data.get("compass_angle", 0),
+            "visible": data.get("show_cardinals", True),
+        },
     )

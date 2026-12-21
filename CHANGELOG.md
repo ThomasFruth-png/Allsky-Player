@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.12
+
+- Moved Play/Stop into a recessed seat at the lower right of the LCD camera grip, keeping the touch target at least 44 px.
+
+## 0.1.11
+
+- Added adjustable compass rotation with independent north/south and east/west swaps. The preview ring follows image-circle calibration; the source image is not rotated or mirrored.
+
+## 0.1.10
+
+- Enlarged the LCD seek bar touch target at the starting edge and separated touch handling from the native range control. The visible rail and card dimensions stay the same.
+
 ## 0.1.9
 
 - Made the LCD seek handle track pointer and touch drags directly in every timelapse mode.

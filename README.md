@@ -71,6 +71,8 @@ lcd_zoom: 100
 
 The rear housing keeps its proportions. The LCD reads the aspect ratio from each live image or timelapse. **100%** shows the full frame, smaller values shrink it, and larger values crop the edges without stretching. Adjust the starting size per card, or use the rear gear for a temporary adjustment. The seek bar appears along the lower edge of the LCD frame during playback, outside the picture. Tap the LCD to open the full-frame, star trails and keogram viewer.
 
+In **Lens (Fisheye) → Player settings → Compass ring**, rotate the labels using the slider or a degree value. East/west and north/south can be swapped independently. The preview ring follows the fitted circle, and saving the compass does not rotate or mirror the image.
+
 ## Release status
 
 See [CHANGELOG](CHANGELOG.md). Report bugs with versions, camera software and a redacted log. Do not include passwords, signed media links, or private network details.

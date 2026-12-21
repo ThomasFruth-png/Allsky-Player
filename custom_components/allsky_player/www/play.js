@@ -1,5 +1,5 @@
 import {parseCaptureTimeline} from './media-time.js';
-import {seekClock} from './lcd.js?v=0.1.9';
+import {seekClock} from './lcd.js?v=0.1.12';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){
@@ -115,7 +115,9 @@ export const playMethods={
  },
  releaseDrag(resume){
   const d=this.drag;if(!d)return;this.drag=null;this.grip?.removeAttribute('data-drag');
-  if(this.grip?.hasPointerCapture(d.id))this.grip.releasePointerCapture(d.id);
+  const target=d.lcd?this.seekHit:this.grip;
+  target?.removeAttribute('data-drag');
+  if(target?.hasPointerCapture(d.id))target.releasePointerCapture(d.id);
   if(resume&&this.phase==='playing'){
    const t=d.lcd?this.lcdSeekTime(d.f):fin(this.v.duration)?Math.max(0,Math.min(d.f*this.v.duration,this.v.duration-.01)):null;
    if(t!==null)this.v.currentTime=t;

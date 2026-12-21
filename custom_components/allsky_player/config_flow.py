@@ -148,6 +148,8 @@ class AllskyPlayerConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if self.entry is not None:
                     data["swap_east_west"] = self.entry.data.get("swap_east_west", False)
                     data["show_cardinals"] = self.entry.data.get("show_cardinals", True)
+                    data["swap_north_south"] = self.entry.data.get("swap_north_south", False)
+                    data["compass_angle"] = self.entry.data.get("compass_angle", 0)
                 if self.entry is None:
                     return self.async_create_entry(title=TITLE, data=data)
                 if self.entry.data.get("base_url") == data["base_url"]:
