@@ -1,10 +1,10 @@
 import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
-import css from './style.js?v=0.1.8';
-import words from './language.js?v=0.1.8';
-import {fitMethods, frameBox} from './fit.js?v=0.1.8';
-import {playMethods} from './play.js?v=0.1.8';
-import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.8';
-import './editor.js?v=0.1.8';
+import css from './style.js?v=0.1.9';
+import words from './language.js?v=0.1.9';
+import {fitMethods, frameBox} from './fit.js?v=0.1.9';
+import {playMethods} from './play.js?v=0.1.9';
+import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.9';
+import './editor.js?v=0.1.9';
 export const MODES=['mini','day','night','full24'];
 export const ROOT='/api/allsky_player/media/';
 const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -100,8 +100,13 @@ class AllskyPlayer extends HTMLElement {
   this.v.addEventListener('seeked',()=>{if(!this.drag&&this.phase==='playing')this.drawProgress(this.v.currentTime)});
   for(const event of ['loadedmetadata','resize'])this.v.addEventListener(event,()=>this.paintMedia(this.v,this.currentMode));
   this.grip.addEventListener('pointerdown',e=>this.beginLCDDrag(e));
-  this.grip.addEventListener('input',()=>this.seekLCD());
-  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{if(this.drag?.id===e.pointerId)this.releaseDrag(true);},{signal:this.lcdListeners.signal});
+  this.grip.addEventListener('pointermove',e=>this.moveLCDDrag(e));
+  this.grip.addEventListener('input',()=>this.seekLCD(+this.grip.value/1000));
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])this.grip.addEventListener(event,e=>{
+   if(this.drag?.id!==e.pointerId)return;
+   if(event==='pointerup')this.moveLCDDrag(e);
+   this.releaseDrag(true);
+  });
   window.addEventListener('blur',()=>this.releaseDrag(true),{signal:this.lcdListeners.signal});
   this.$('.lcd-zoom').oninput=e=>this.setLCDZoom(e.target.valueAsNumber);
   this.$('.lcd-reset').onclick=()=>{this.haptic('light');this.setLCDZoom(100);};
@@ -121,18 +126,43 @@ class AllskyPlayer extends HTMLElement {
   this.$('.lcd-crop').textContent=lcdText[this.uiLanguage][this.lcdZoom>100?'crop':'fit'];
   this.applyLCDSize(this.stage.hasAttribute('data-video-visible')?this.videoAspect:this.liveAspect);
  }
+ lcdSeekBounds(){
+  const {duration,seekable}=this.v;
+  if(finite(duration)&&duration>0)return [0,duration];
+  // Some streams only report a seekable window rather than a finite duration.
+  if(seekable.length){
+   const start=seekable.start(0),end=seekable.end(seekable.length-1);
+   if(finite(start)&&finite(end)&&end>start)return [start,end];
+  }
+  return null;
+ }
+ lcdSeekTime(f){
+  const bounds=this.lcdSeekBounds();if(!bounds)return null;
+  const [start,end]=bounds;
+  return start+Math.min(Math.max(0,Math.min(1,f))*(end-start),Math.max(0,end-start-.01));
+ }
  beginLCDDrag(event){
-  const duration=this.v.duration;
-  if(event.button!==0||this.phase!=='playing'||this.drag||!finite(duration)||duration<=0)return;
-  this.haptic('light');
-  this.drag={id:event.pointerId,f:this.v.currentTime/duration,lcd:true,prevStamp:-Infinity};this.v.pause();
+  const bounds=this.lcdSeekBounds();
+  if(event.button!==0||this.phase!=='playing'||this.drag||!bounds)return;
+  // The rendered grip and the browser's invisible range thumb need not align.
+  // Capture the pointer and map to the actual bezel instead of the native thumb.
+  try{this.grip.setPointerCapture(event.pointerId)}catch{return}
+  event.preventDefault();this.grip.focus({preventScroll:true});this.haptic('light');
+  this.drag={id:event.pointerId,f:0,lcd:true,prevStamp:-Infinity};this.v.pause();
+  this.moveLCDDrag(event);
   const drag=this.drag;
   setTimeout(()=>{if(this.drag===drag)this.haptic('medium');},85);
  }
- seekLCD(){
-  const duration=this.v.duration;
-  if(this.phase!=='playing'||!finite(duration)||duration<=0)return;
-  const f=+this.grip.value/1000, time=Math.max(0,Math.min(f*duration,duration-.01));
+ moveLCDDrag(event){
+  if(this.drag?.id!==event.pointerId)return;
+  event.preventDefault();
+  const rect=this.grip.getBoundingClientRect();if(!rect.width)return;
+  this.seekLCD((event.clientX-rect.left)/rect.width);
+ }
+ seekLCD(f){
+  if(this.phase!=='playing'||!finite(f))return;
+  f=Math.max(0,Math.min(1,f));
+  const time=this.lcdSeekTime(f);if(time===null)return;
   if(this.drag){this.drag.f=f;const now=performance.now();if(now-this.drag.prevStamp>=50){this.drag.prevStamp=now;this.v.currentTime=time;}}
   else {this.haptic('light');this.v.currentTime=time;}
   this.drawProgress(time);
@@ -215,6 +245,7 @@ class AllskyPlayer extends HTMLElement {
   const name=this.currentMode,next=this.modes?.length?this.modes[(this.modes.indexOf(name)+1)%this.modes.length]:null;
   if(this.isLCD){
    const el=this.$('.lcd-mode');el.hidden=!name;el.disabled=this.modes?.length<2;
+   this.stage.dataset.lcdMode=name||'';
    el.querySelector('span').textContent=name?this.w[name]:'';
    el.setAttribute('aria-label',this.w.mode+(next?' · '+this.w[next]:''));
    el.title=this.w.mode;this.paintPlay();return;

@@ -1,4 +1,4 @@
-const asset=new URL('./skycam-rear.webp?v=0.1.8',import.meta.url).href;
+const asset=new URL('./skycam-rear.webp?v=0.1.9',import.meta.url).href;
 const native=2048/1534;
 const fin=Number.isFinite;
 export const clampZoom=v=>typeof v==='number'&&fin(v)?Math.max(50,Math.min(150,Math.round(v))):100;
@@ -16,7 +16,7 @@ export function lcdBounds(ratio,zoom){
 const slices=[['top',0,320],['middle',320,626],['bottom',946,140]].map(([key,y,h])=>
  '<svg class="skin skin-'+key+'" viewBox="0 '+y+' 1448 '+h+'" preserveAspectRatio="none" aria-hidden="true"><use href="#ap-lcd-skin"/></svg>').join('');
 const gear='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.8 3.2h4.4l.5 2.4 1.3.8 2.4-.8 2.2 3.8-1.9 1.6v1.9l1.9 1.6-2.2 3.8-2.4-.8-1.3.8-.5 2.4H9.8l-.5-2.4-1.3-.8-2.4.8-2.2-3.8 1.9-1.6V11L3.4 9.4l2.2-3.8 2.4.8 1.3-.8z"/><circle cx="12" cy="12" r="3"/></svg>';
-export const lcdMarkup='<section class="surface lcd-surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><div class="top-actions"><button class="view-switch" type="button" hidden></button><button class="gear" type="button">'+gear+'</button></div></div><div class="lcd-body"><svg width="0" height="0" class="skin-def" aria-hidden="true"><defs><image id="ap-lcd-skin" width="1448" height="1086"/></defs></svg><div class="lcd-shell">'+slices+'<div class="lcd-bay"><div class="lcd-frame"><img alt=""><video muted playsinline preload="auto"></video></div><button class="lcd-detail-target" type="button" disabled></button></div><div class="lcd-readout"><span id="stamp-label"></span><strong id="stamp-value">--:--:--</strong></div><span class="lcd-live-led" aria-hidden="true"></span><button class="lcd-mode" type="button" hidden><span></span></button><button class="play" type="button" hidden></button></div><div class="transport lcd-transport" hidden><input class="grip" type="range" min="0" max="1000" step="1" value="0"><output class="seek-clock" aria-hidden="true">--:--</output></div></div><p class="error" role="status"></p></section>'+
+export const lcdMarkup='<section class="surface lcd-surface"><div class="top"><div><h1>Allsky Player</h1><p class="hint"></p></div><div class="top-actions"><button class="view-switch" type="button" hidden></button><button class="gear" type="button">'+gear+'</button></div></div><div class="lcd-body"><svg width="0" height="0" class="skin-def" aria-hidden="true"><defs><image id="ap-lcd-skin" width="1448" height="1086"/><filter id="ap-mode-day" color-interpolation-filters="sRGB"><feColorMatrix values="-.25 1.25 0 0 0  1.10 -.10 0 0 0  .55 -.55 1 0 0  0 0 0 1 0"/></filter><filter id="ap-mode-night" color-interpolation-filters="sRGB"><feColorMatrix values=".95 .05 0 0 0  .55 .45 0 0 0  -.95 .95 1 0 0  0 0 0 1 0"/></filter></defs></svg><div class="lcd-shell">'+slices+'<svg class="skin skin-top skin-mode" viewBox="0 0 1448 320" preserveAspectRatio="none" aria-hidden="true"><use href="#ap-lcd-skin"/></svg><div class="lcd-bay"><div class="lcd-frame"><img alt=""><video muted playsinline preload="auto"></video></div><button class="lcd-detail-target" type="button" disabled></button></div><div class="lcd-readout"><span id="stamp-label"></span><strong id="stamp-value">--:--:--</strong></div><span class="lcd-live-led" aria-hidden="true"></span><button class="lcd-mode" type="button" hidden><span></span></button><button class="play" type="button" hidden></button></div><div class="transport lcd-transport" hidden><input class="grip" type="range" min="0" max="1000" step="1" value="0"><output class="seek-clock" aria-hidden="true">--:--</output></div></div><p class="error" role="status"></p></section>'+
  '<dialog class="detail" aria-labelledby="detail-title"><div class="head"><h2 id="detail-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="tabs row"></div><img class="full"><p class="error" role="status"></p></div></dialog>'+
  '<dialog class="lcd-fit" aria-labelledby="lcd-fit-title"><div class="head"><h2 id="lcd-fit-title"></h2><button class="close" type="button"></button></div><div class="dialog-body"><div class="lcd-scale"><label for="ap-lcd-zoom"></label><input id="ap-lcd-zoom" class="lcd-zoom" type="range" min="50" max="150" step="1"><output></output><button type="button" class="lcd-reset"></button></div><p class="lcd-crop" role="status"></p><p class="hint lcd-setting-hint"></p></div></dialog>';
 export {asset as lcdAsset};
@@ -40,6 +40,10 @@ ha-card>.surface{--ap-pad:clamp(12px,3vw,26px);--ap-inner:calc(min(100cqw,48rem)
 .lcd-shell .lcd-mode,.lcd-shell .play{position:absolute;display:grid;place-items:center;transform:none;line-height:1;padding:0;min-width:0;touch-action:manipulation}
 .lcd-mode{left:77.95cqw;top:10.25cqw;width:12.9cqw;height:6.25cqw;font-size:clamp(7px,1.64cqw,15px);font-weight:850;letter-spacing:.07em;color:#e3ffec;background:transparent!important;border:0;border-radius:50%;text-shadow:0 1px 3px #000}
 .lcd-mode span{transform:translateY(-13%);white-space:nowrap;pointer-events:none}
+/* Recolor only the photographic shutter ring, not the metal, rubber or LCD. */
+.skin-mode{display:none;clip-path:ellipse(5.35% 13.55% at 84.24% 57.9%)}
+.lcd-shell[data-lcd-mode="day"] .skin-mode{display:block;filter:url(#ap-mode-day)}
+.lcd-shell[data-lcd-mode="night"] .skin-mode{display:block;filter:url(#ap-mode-night)}
 
 .lcd-shell .lcd-mode::after{content:"";position:absolute;inset:-9px}
 .lcd-shell .play{left:72.45cqw;top:auto;bottom:7.08cqw;width:max(44px,5.75cqw);height:max(44px,5.2cqw);border:0;border-radius:6px;color:#8cffb0;background:transparent;box-shadow:none}
@@ -65,7 +69,8 @@ ha-card>.surface{--ap-pad:clamp(12px,3vw,26px);--ap-inner:calc(min(100cqw,48rem)
 .lcd-transport::before{top:3px;left:0;right:0;height:3px;border-radius:3px;background:linear-gradient(to right,#89dfa8 0 var(--pos,0%),#3c5057 var(--pos,0%) 100%)}
 .lcd-transport::after{width:9px;height:9px;top:4.5px;left:clamp(4.5px,var(--pos,0%),calc(100% - 4.5px));transform:translate(-50%,-50%);background:#a4f0ba;border-radius:50%;border:1px solid #d5fce1;box-shadow:0 0 6px #89dfa870}
 .lcd-transport:has(.grip:focus-visible)::before{outline:2px solid #a6e9ba;outline-offset:3px}
-.lcd-transport .grip{position:absolute;inset:0 auto auto 0;display:block;width:100%;height:44px;transform:none;margin:0;opacity:0;cursor:pointer;touch-action:none}
+.lcd-transport .grip{position:absolute;inset:0 auto auto 0;display:block;width:100%;height:44px;transform:none;margin:0;opacity:0;cursor:grab;touch-action:none;direction:ltr}
+.lcd-transport .grip:active{cursor:grabbing}.lcd-transport .grip:disabled{cursor:default}
 .seek-clock{position:absolute;top:calc(5.94cqw + 5px);right:0;pointer-events:none;font:500 clamp(8px,1.7cqw,12px)/1 ui-monospace,monospace;white-space:nowrap}
 .lcd-scale{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.lcd-scale input{min-width:80px;flex:1;accent-color:#83d6bd}.lcd-scale button{min-height:44px}
 @media(max-width:425px){.top-actions{gap:4px}.view-switch{padding:.35rem .45rem;font-size:.75rem}}

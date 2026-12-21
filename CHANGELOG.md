@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.9
+
+- Made the LCD seek handle track pointer and touch drags directly in every timelapse mode.
+- Matched the rear shutter colors to the lens view: green for Mini, red for Day, blue for Night.
+
 ## 0.1.8
 
 - Unified the header subtitle and kept the small LCD status label readable.

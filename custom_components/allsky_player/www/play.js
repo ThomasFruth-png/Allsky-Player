@@ -1,5 +1,5 @@
 import {parseCaptureTimeline} from './media-time.js';
-import {seekClock} from './lcd.js?v=0.1.8';
+import {seekClock} from './lcd.js?v=0.1.9';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){
@@ -83,9 +83,12 @@ export const playMethods={
  drawProgress(time){
   const duration=this.v.duration, f=fin(duration)&&duration>0?cap(time/duration):0;
   if(this.isLCD){
-   if(!this.drag)this.grip.value=String(Math.round(f*1000));
-   this.grip.parentElement.style.setProperty('--pos',(f*100)+'%');
-   const label=seekClock(time)+' / '+seekClock(duration);
+   const bounds=this.lcdSeekBounds(),start=bounds?.[0]??0,end=bounds?.[1]??0;
+   const position=bounds?cap((time-start)/(end-start)):0;
+   this.grip.disabled=!bounds;
+   this.grip.value=String(Math.round(position*1000));
+   this.grip.parentElement.style.setProperty('--pos',(position*100)+'%');
+   const label=seekClock(Math.max(0,time-start))+' / '+seekClock(bounds?end-start:NaN);
    const count=this.$('.seek-clock');if(count.textContent!==label){count.textContent=label;this.grip.setAttribute('aria-valuetext',label);}
   }else{
    this.rotor.style.transform='rotate('+f*360+'deg)';
@@ -112,9 +115,10 @@ export const playMethods={
  },
  releaseDrag(resume){
   const d=this.drag;if(!d)return;this.drag=null;this.grip?.removeAttribute('data-drag');
-  if(!d.lcd&&this.grip?.hasPointerCapture(d.id))this.grip.releasePointerCapture(d.id);
-  if(resume&&this.phase==='playing'&&fin(this.v.duration)){
-   this.v.currentTime=Math.max(0,Math.min(d.f*this.v.duration,this.v.duration-.01));
+  if(this.grip?.hasPointerCapture(d.id))this.grip.releasePointerCapture(d.id);
+  if(resume&&this.phase==='playing'){
+   const t=d.lcd?this.lcdSeekTime(d.f):fin(this.v.duration)?Math.max(0,Math.min(d.f*this.v.duration,this.v.duration-.01)):null;
+   if(t!==null)this.v.currentTime=t;
    this.drawProgress(this.v.currentTime);void this.v.play().catch(()=>{this.stop();this.error(this.w.error);});
   }
  },
