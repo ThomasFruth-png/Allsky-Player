@@ -1,0 +1,11 @@
+# Allsky Player 0.1.7 · manuell testen
+
+1. Sichere deinen bestehenden Ordner `/config/custom_components/allsky_player`, falls du schon eine Version installiert hast.
+2. Entpacke die ZIP und kopiere den enthaltenen Ordner `custom_components/allsky_player` vollständig in `/config/custom_components`. Bei einem Update ersetzt er den bisherigen Integrationsordner. Die Integration in Home Assistant nicht löschen und die Kamera nicht neu einrichten.
+3. Starte Home Assistant neu. Öffne das Dashboard anschließend neu.
+4. Bearbeite die Allsky-Player-Karte. Unter **Ansicht** kannst du **Objektiv (Fisheye)** oder **LCD (Vollbild)** wählen. Bei einer neuen Installation zuerst die Integration unter **Einstellungen → Geräte & Dienste** hinzufügen.
+5. Nutze zum Haptiktest die Home-Assistant-Companion-App. In der Integration muss **Haptisches Feedback** aktiv sein. Die Browser-Testseite bestätigt die ausgelösten Ereignisse, nicht die tatsächliche Vibration eines Smartphones.
+
+Die neue LCD-Ansicht verwendet dieselben Quellen wie die Objektivansicht. Eine einzelne Karte zeigt nur die gewählte Variante. In der Seitenleiste lässt sich die Darstellung separat umschalten. **LCD-Größe** im Zahnrad gilt temporär; den Standard stellst du in der Kartenkonfiguration ein.
+
+Bei einem manuellen Test über einer Marketplace-Installation können spätere Marketplace-Updates diese Dateien ersetzen.

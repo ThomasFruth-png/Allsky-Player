@@ -1,4 +1,5 @@
 import {parseCaptureTimeline} from './media-time.js';
+import {seekClock} from './lcd.js?v=0.1.7';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){
@@ -81,8 +82,15 @@ export const playMethods={
  },
  drawProgress(time){
   const duration=this.v.duration, f=fin(duration)&&duration>0?cap(time/duration):0;
-  this.rotor.style.transform='rotate('+f*360+'deg)';
-  this.grip.setAttribute('aria-valuenow',String(Math.round(f*100)));this.cam.setProgress(f);
+  if(this.isLCD){
+   if(!this.drag)this.grip.value=String(Math.round(f*1000));
+   this.grip.style.setProperty('--pos',(f*100)+'%');
+   const label=seekClock(time)+' / '+seekClock(duration);
+   const count=this.$('.seek-clock');if(count.textContent!==label){count.textContent=label;this.grip.setAttribute('aria-valuetext',label);}
+  }else{
+   this.rotor.style.transform='rotate('+f*360+'deg)';
+   this.grip.setAttribute('aria-valuenow',String(Math.round(f*100)));this.cam.setProgress(f);
+  }
   const stamp=timelineDisplay(this.metadata,duration,time), elapsed=[Math.floor(time/60),Math.floor(time%60)].map(n=>String(n).padStart(2,'0')).join(':'), shown=stamp||elapsed;
   if(this.lastClock!==shown||this.lastWasCapture!==Boolean(stamp)){this.lastClock=shown;this.lastWasCapture=Boolean(stamp);this.lcd(stamp?this.w.captured:this.w.elapsed,shown);}
  },
@@ -104,7 +112,7 @@ export const playMethods={
  },
  releaseDrag(resume){
   const d=this.drag;if(!d)return;this.drag=null;this.grip?.removeAttribute('data-drag');
-  if(this.grip?.hasPointerCapture(d.id))this.grip.releasePointerCapture(d.id);
+  if(!d.lcd&&this.grip?.hasPointerCapture(d.id))this.grip.releasePointerCapture(d.id);
   if(resume&&this.phase==='playing'&&fin(this.v.duration)){
    this.v.currentTime=Math.max(0,Math.min(d.f*this.v.duration,this.v.duration-.01));
    this.drawProgress(this.v.currentTime);void this.v.play().catch(()=>{this.stop();this.error(this.w.error);});

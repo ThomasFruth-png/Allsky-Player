@@ -1,6 +1,6 @@
 # Allsky Player for Home Assistant
 
-A standalone, camera-shaped Allsky viewer. Live image in the lens, clips behind the iris, and a circular control to scrub them. Click the lens for the full frame, star trails, and the keogram. No weather station, dashboard YAML, or companion integration is required.
+A standalone, camera-shaped Allsky viewer. Live image in the lens, clips behind the iris, and a circular control to scrub them. Click the lens for the full frame, star trails, and the keogram. Switch to the rear LCD for rectangular feeds and uncropped timelapses. No weather station, dashboard YAML, or companion integration is required.
 
 ## Install with Home Assistant Marketplace
 
@@ -53,13 +53,23 @@ Open the gear and select **Swap east and west** to reverse the two labels on the
 
 ### Time, haptics and remote access
 
-The clip date and per-frame capture time are shown when the video has compatible capture metadata; otherwise the display shows playback time. Haptics require a supported Home Assistant companion client and are optional. The player starts in English; German is selectable.
+The clip date and per-frame capture time are shown when the video has compatible capture metadata; otherwise the display shows playback time. Haptics are optional, require a supported Home Assistant companion client, and work in both views. The rear view has feedback for Play/Stop, mode changes, and touching, holding, or using the keyboard on the seek bar. The player starts in English; German is selectable.
 
 Media is served through your existing authenticated Home Assistant instance. The camera itself does not need to be exposed publicly to use an existing Home Assistant remote-access connection, such as Home Assistant Cloud. Keep the camera and its credentials private.
 
 ### Optional dashboard card
 
-Use **Manual card** with `type: custom:allsky-player-card` if you want to embed a second instance. No extra resource URL is required. Both the card and the sidebar share your configured media and calibration.
+In **Edit dashboard → Add card**, choose **Allsky Player**. Edit the card and choose **View → Lens (Fisheye)** or **LCD (Full frame)**. One card shows only the chosen view. Add the card twice if you want both views side by side. The sidebar player also offers a view switch; that choice is local to the browser. Both use the same camera setup, without another integration or resource URL.
+
+Existing cards still default to the lens. To configure manually:
+
+```yaml
+type: custom:allsky-player-card
+view: lcd
+lcd_zoom: 100
+```
+
+The rear housing keeps its proportions. The LCD reads the aspect ratio from each live image or timelapse. **100%** shows the full frame, smaller values shrink it, and larger values crop the edges without stretching. Adjust the starting size per card, or use the rear gear for a temporary adjustment. The seek bar appears below the camera during playback. Tap the LCD to open the full-frame, star trails and keogram viewer.
 
 ## Release status
 

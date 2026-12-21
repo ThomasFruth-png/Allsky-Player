@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7
+
+- Added the rear LCD, a full-frame alternative for rectangular camera output.
+- Added a per-card view selector, automatic aspect-ratio fitting and an optional default LCD zoom.
+- Added a non-overlapping seek bar and companion-app haptics in the rear view.
+- Kept the fisheye view as the default for existing cards and retained the same media configuration.
+
 ## 0.1.6
 
 - Kept the player title and subtitle above the camera on small screens.
