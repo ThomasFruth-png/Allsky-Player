@@ -3,3 +3,10 @@
 - Seven automated tests against a local aiohttp upstream and the actual media proxy and WebSocket signing handler with HA API doubles: latest date, independent images, stable and INDI endpoints, full 15-day search bound, auth/server/media error behavior and same-origin safety, invalid dates, year rollover, and byte-range playback pinned to the original archive even when a newer file appears.
 - Six assertions against the actual JavaScript signed-URL method: fixed paths, dated paths, and rejection of unexpected URL origins and paths.
 - Python and JavaScript syntax checked. These tests use an isolated HTTP upstream and HA API doubles. No separate live HA installation or physical-device smoke test was performed for 0.1.13.
+
+## Current main build 0.1.13+20261223.1
+
+- Re-ran all seven archive-path HTTP tests successfully; JavaScript syntax checked.
+- MP4 completeness and bounded retry tests passed using generated MP4 media, including rejection of a truncated file.
+- Isolated Chromium browser verification: Lens (German) and LCD (English) displayed the software build and update message, then played automatically after a simulated 6.5-second partial MP4 interval. Cancellation returned both views to idle and cleared the message. Day timelapse streaming worked in both views.
+- Actual Home Assistant and physical iPhone were not updated or tested for this untagged build. No changes were made to the Allsky source or server.

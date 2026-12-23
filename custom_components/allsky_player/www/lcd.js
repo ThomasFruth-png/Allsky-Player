@@ -1,4 +1,4 @@
-const asset=new URL('./skycam-rear.webp?v=0.1.13',import.meta.url).href;
+const asset=new URL('./skycam-rear.webp?v=0.1.13-20261223.1',import.meta.url).href;
 const native=2048/1534;
 const fin=Number.isFinite;
 export const clampZoom=v=>typeof v==='number'&&fin(v)?Math.max(50,Math.min(150,Math.round(v))):100;

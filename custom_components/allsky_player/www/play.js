@@ -1,8 +1,11 @@
 import {parseCaptureTimeline} from './media-time.js';
-import {seekClock} from './lcd.js?v=0.1.13';
+import {seekClock} from './lcd.js?v=0.1.13-20261223.1';
+import {miniSnapshot,retryMini,abortable} from './mini-media.js?v=0.1.13-20261223.1';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){
+ if(signal?.aborted)return Promise.reject(new DOMException('Aborted','AbortError'));
+ if(video.error)return Promise.reject(new Error('video load'));
  if(video.readyState>=2)return Promise.resolve();
  return new Promise((resolve,reject)=>{
   const finish=err=>{clearTimeout(timer);video.removeEventListener('loadeddata',good);video.removeEventListener('error',bad);signal?.removeEventListener('abort',abort);if(err)reject(err);else resolve()};
@@ -36,7 +39,7 @@ export const playMethods={
   const key=this.currentMode, token=++this.mediaToken;
   this.pending?.abort();this.pending=new AbortController();
   const {signal}=this.pending;
-  this.releaseDrag(false);cancelAnimationFrame(this.raf);this.v.pause();this.v.removeAttribute('src');this.v.load();
+  this.releaseDrag(false);cancelAnimationFrame(this.raf);this.v.pause();this.v.removeAttribute('src');this.v.load();this.revoke(this.miniURL);this.miniURL=null;
   this.stage.removeAttribute('data-video-visible');
   this.metadata=null;this.lastClock=null;this.error();this.phase='loading';this.paintPlay();
   this.$('.transport').hidden=true;this.cam.setProgress(null);
@@ -44,18 +47,41 @@ export const playMethods={
   const own=()=>this.isConnected&&!signal.aborted&&this.mediaToken===token;
   void (async()=>{
    try{
-    const path=await this.sign(key);if(!own())return;
-    this.v.src=path;this.v.muted=true;this.v.load();
-    void fileClock(path,signal).then(meta=>{
+    const setMeta=meta=>{
      const tab=meta?.timestamps;if(!own()||!tab?.length)return;
      this.metadata=meta;
      if(this.phase==='loading'){
       const a=tab[0].slice(0,8),b=tab.at(-1).slice(0,8);
       const first=dateStr(a,this.uiLanguage),last=dateStr(b,this.uiLanguage);if(first&&last&&b>=a)this.lcd(key==='day'?this.w.clipDay:key==='night'?this.w.clipNight:this.w.clipDate,a===b?first:first+' → '+last);
      }
-    }).catch(()=>{});
-    await waitVideo(this.v,signal);if(!own())return;
-    this.paintMedia(this.v,key);await this.v.play();if(!own())return;
+    };
+    const prepare=async attempt=>{
+     let url=null;
+     try{
+      const path=await abortable(this.sign(key),attempt);
+      if(!own()||attempt.aborted)throw new DOMException('Aborted','AbortError');
+      const blob=key==='mini'?await miniSnapshot(path,attempt):null;
+      if(!own()||attempt.aborted)throw new DOMException('Aborted','AbortError');
+      url=blob?this.blobUrl(blob):null;this.miniURL=url;
+      this.v.src=url||path;this.v.muted=true;this.v.load();
+      if(blob){setMeta(parseCaptureTimeline(new Uint8Array(await abortable(blob.slice(0,524288).arrayBuffer(),attempt))));}
+      if(!blob&&key!=='mini')void fileClock(path,signal).then(setMeta).catch(()=>{});
+      await waitVideo(this.v,attempt);
+      if(!own()||attempt.aborted)throw new DOMException('Aborted','AbortError');
+      this.paintMedia(this.v,key);await abortable(this.v.play(),attempt);
+      if(!own()||attempt.aborted)throw new DOMException('Aborted','AbortError');
+      if(!blob&&key==='mini')void fileClock(path,signal).then(setMeta).catch(()=>{});
+     }catch(e){
+      if(own()){this.v.pause();this.v.removeAttribute('src');this.v.load();this.revoke(url);this.miniURL=null;this.metadata=null;}
+      throw e;
+     }
+    };
+    if(key==='mini')await retryMini(prepare,signal,()=>{
+     if(own()){this.error(this.w.miniUpdating,true);this.lcd(this.w.loadingTitle,this.w.loading);}
+    });
+    else await prepare(signal);
+    if(!own())return;
+    this.error();
     this.phase='playing';this.stage.setAttribute('data-video-visible','');this.paintPlay();this.$('.transport').hidden=false;
     this.cam.setPlaybackPhase('playing');this.drawProgress(this.v.currentTime);
     let anchorTime=this.v.currentTime, anchorPerf=performance.now();
@@ -70,11 +96,11 @@ export const playMethods={
   })();
  },
  stop(){
-  ++this.mediaToken;this.pending?.abort();this.metadata=null;cancelAnimationFrame(this.raf);
+  ++this.mediaToken;this.pending?.abort();this.metadata=null;this.error();cancelAnimationFrame(this.raf);
   this.releaseDrag(false);this.v.pause();this.$('.transport').hidden=true;this.cam.setProgress(null);
   const token=this.mediaToken;const finish=()=>{
    if(token!==this.mediaToken)return;
-   this.stage.removeAttribute('data-video-visible');this.v.removeAttribute('src');this.v.load();
+   this.stage.removeAttribute('data-video-visible');this.v.removeAttribute('src');this.v.load();this.revoke(this.miniURL);this.miniURL=null;
    this.cam.setPlaybackPhase('');this.paintLiveClock();
   };
   if(this.phase==='playing')this.cam.setPlaybackPhase('returning',finish);else finish();
