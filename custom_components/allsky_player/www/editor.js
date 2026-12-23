@@ -1,4 +1,4 @@
-import {clampZoom,layout,lcdText} from './lcd.js?v=0.1.12';
+import {clampZoom,layout,lcdText} from './lcd.js?v=0.1.13';
 class AllskyPlayerEditor extends HTMLElement {
  constructor(){super();this.attachShadow({mode:'open'});this.uiLanguage='en';}
  set hass(hass){const lang=String(hass?.locale?.language||hass?.language||'en').split('-')[0]==='de'?'de':'en';if(lang!==this.uiLanguage){this.uiLanguage=lang;this.render();}}

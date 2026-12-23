@@ -1,11 +1,11 @@
 import {createCameraIris,CAMERA_IRIS_CSS} from './camera.js';
-import css from './style.js?v=0.1.12';
-import words from './language.js?v=0.1.12';
-import {fitMethods, frameBox} from './fit.js?v=0.1.12';
-import {playMethods} from './play.js?v=0.1.12';
-import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.12';
-import './editor.js?v=0.1.12';
-import {compassMethods, compassMarkup, compassCSS} from './compass.js?v=0.1.12';
+import css from './style.js?v=0.1.13';
+import words from './language.js?v=0.1.13';
+import {fitMethods, frameBox} from './fit.js?v=0.1.13';
+import {playMethods} from './play.js?v=0.1.13';
+import {clampZoom,lcdAsset,lcdBounds,lcdCSS,lcdMarkup,lcdText,layout} from './lcd.js?v=0.1.13';
+import './editor.js?v=0.1.13';
+import {compassMethods, compassMarkup, compassCSS} from './compass.js?v=0.1.13';
 export const MODES=['mini','day','night','full24'];
 export const ROOT='/api/allsky_player/media/';
 const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -287,7 +287,9 @@ class AllskyPlayer extends HTMLElement {
  async sign(key){
   const result=await this._hass.callWS({type:'allsky_player/sign_media',source:key});
   const u=new URL(result.path,location.origin);
-  if(u.origin!==location.origin||u.pathname!==ROOT+key)throw new Error('unexpected media URL');
+  const base=ROOT+key;
+  const dated=u.pathname.startsWith(base+'/')&&/^[0-9]{8}$/.test(u.pathname.slice(base.length+1));
+  if(u.origin!==location.origin||(u.pathname!==base&&!dated))throw new Error('unexpected media URL');
   return u.pathname+u.search;
  }
  openDetail(){

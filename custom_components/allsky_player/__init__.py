@@ -14,9 +14,10 @@ from homeassistant.components.http.auth import async_sign_path
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import DOMAIN, MEDIA_PATH, PANEL, PLAYER_MODULE, SOURCE_KEYS, STATIC_PATH, TITLE
-from .media import AllskyMediaView, current_entry
+from .media import AllskyMediaView, archive_template, current_entry, resolve_archive
 
 
 async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
@@ -88,20 +89,35 @@ def ws_config(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/sign_media", vol.Required("source"): vol.In(SOURCE_KEYS)}
 )
-@callback
-def ws_sign_media(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+@websocket_api.async_response
+async def ws_sign_media(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Sign an exact configured source under the caller's HA refresh token."""
     if (entry := _entry(hass, connection, msg)) is None:
         return
     source = msg["source"]
-    if not entry.data.get("sources", {}).get(source):
+    value = entry.data.get("sources", {}).get(source)
+    if not value:
         connection.send_error(msg["id"], "not_found", "Allsky source is not configured")
         return
     if not connection.refresh_token_id:
         connection.send_error(msg["id"], "unauthorized", "Home Assistant authentication is required")
         return
+    media_path = f"{MEDIA_PATH}/{source}"
+    if archive_template(value):
+        day, failure = await resolve_archive(
+            async_get_clientsession(hass), entry.data, source, value,
+        )
+        if failure or day is None:
+            connection.send_error(msg["id"], "not_found" if failure == "missing_media" else "media_error",
+                                  "Allsky archive is unavailable")
+            return
+        if entry is not current_entry(hass) or entry.data.get("sources", {}).get(source) != value:
+            connection.send_error(msg["id"], "not_found", "Allsky source changed")
+            return
+        # Pin the date for all Range requests belonging to this playback.
+        media_path += f"/{day}"
     path = async_sign_path(
-        hass, f"{MEDIA_PATH}/{source}", timedelta(hours=1),
+        hass, media_path, timedelta(hours=1),
         refresh_token_id=connection.refresh_token_id,
     )
     connection.send_result(msg["id"], {"path": path})

@@ -1,5 +1,5 @@
 import {parseCaptureTimeline} from './media-time.js';
-import {seekClock} from './lcd.js?v=0.1.12';
+import {seekClock} from './lcd.js?v=0.1.13';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){

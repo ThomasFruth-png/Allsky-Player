@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.13
+
+- Resolve literal `YYYYMMDD` in configured archive paths to the newest available dated file, including yesterday or older files when today is not yet available.
+- Pin a selected dated timelapse for consistent byte-range playback and seeking. Existing fixed paths and INDI latest endpoints are unchanged.
+- Document the date template in the English and German setup dialogs.
+
 ## 0.1.12
 
 - Moved Play/Stop into a recessed seat at the lower right of the LCD camera grip, keeping the touch target at least 44 px.

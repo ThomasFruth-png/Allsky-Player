@@ -3,7 +3,7 @@ DOMAIN = "allsky_player"
 TITLE = "Allsky Player"
 PANEL = "allsky-player"
 STATIC_PATH = "/allsky-player-assets"
-PLAYER_MODULE = f"{STATIC_PATH}/player.js?v=0.1.12"
+PLAYER_MODULE = f"{STATIC_PATH}/player.js?v=0.1.13"
 MEDIA_PATH = "/api/allsky_player/media"
 SOURCE_KEYS = ("live", "mini", "day", "night", "full24", "startrails", "keogram")
 VIDEO_KEYS = frozenset(("mini", "day", "night", "full24"))

@@ -29,7 +29,7 @@
       },
       "sources": {
         "title": "Media sources",
-        "description": "Use paths relative to the Allsky address, or full URLs on the same origin. Only the live image is required. Select Test only to check the sources without saving.",
+        "description": "Use paths relative to the Allsky address, or full URLs on the same origin. Only the live image is required. Select Test only to check the sources without saving. Leave YYYYMMDD in archive paths to find the newest available date (today or up to 14 days earlier).",
         "data": {
           "live": "Live image",
           "mini": "Mini timelapse",

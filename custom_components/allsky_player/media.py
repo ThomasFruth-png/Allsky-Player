@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
+from datetime import date, timedelta
 import re
 from typing import Any
 
@@ -13,6 +14,7 @@ from yarl import URL
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, MEDIA_PATH, SOURCE_KEYS, STILL_TYPES, VIDEO_KEYS, VIDEO_TYPES
 
@@ -23,6 +25,10 @@ _CONTENT_RANGE_RE = re.compile(r"bytes (?:[0-9]{1,18}-[0-9]{1,18}|\*)/(?:[0-9]{1
 _TIMELIMIT = ClientTimeout(total=None, connect=8, sock_connect=6, sock_read=15)
 _PROBE_TIMEOUT = ClientTimeout(total=7)
 _REDIRECT_LIMIT = 3
+_DATE_TOKEN = "YYYYMMDD"
+_ARCHIVE_LOOKBACK = 14  # Today plus the preceding 14 calendar days.
+_ARCHIVE_TIMEOUT = 15
+_DATE_RE = re.compile(r"[0-9]{8}")
 _VIDEO_SUFFIX_TYPES = {
     ".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime",
     ".webm": "video/webm",
@@ -138,11 +144,13 @@ async def upstream(
     raise MediaError()
 
 
-async def probe(session: ClientSession, settings: Mapping[str, Any], source: str, value: str) -> str | None:
+async def _probe_value(session: ClientSession, settings: Mapping[str, Any], source: str, value: str) -> str | None:
     """Validate the source with a bounded request, without downloading a clip."""
     try:
         async with asyncio.timeout(8):
             async with upstream(session, settings, value, range_header="bytes=0-63", timeout=_PROBE_TIMEOUT) as response:
+                if response.status in (404, 410):
+                    return "missing_media"
                 if response.status in (400, 405, 416, 501):
                     fallback = True
                 elif response.status in (401, 403):
@@ -156,6 +164,8 @@ async def probe(session: ClientSession, settings: Mapping[str, Any], source: str
                 async with upstream(session, settings, value, timeout=_PROBE_TIMEOUT) as response:
                     if response.status in (401, 403):
                         return "invalid_auth"
+                    if response.status in (404, 410):
+                        return "missing_media"
                     if response.status != 200 or not _media_type(response, source):
                         return "invalid_media"
                     return None if await response.content.read(1) else "invalid_media"
@@ -168,25 +178,83 @@ async def probe(session: ClientSession, settings: Mapping[str, Any], source: str
     return "invalid_media"
 
 
+def archive_template(value: str) -> bool:
+    """Recognize the documented token, not fixed dates or INDI endpoints."""
+    return _DATE_TOKEN in value
+
+
+def archive_value(settings: Mapping[str, Any], value: str, day: str) -> str:
+    """Expand only a valid calendar date into the configured same-origin URL."""
+    if not archive_template(value) or not _DATE_RE.fullmatch(day):
+        raise ValueError("Invalid archive date")
+    parsed = date(int(day[:4]), int(day[4:6]), int(day[6:]))
+    age = (dt_util.now().date() - parsed).days
+    # A signed playback URL may cross midnight within its one-hour lifetime.
+    if not 0 <= age <= _ARCHIVE_LOOKBACK + 1:
+        raise ValueError("Archive date outside search window")
+    original = source_url(settings["base_url"], value)
+    if _DATE_TOKEN not in original.raw_path and _DATE_TOKEN not in original.raw_query_string:
+        raise ValueError("Date token must be in the path or query")
+    return str(source_url(settings["base_url"], str(original).replace(_DATE_TOKEN, day)))
+
+
+async def resolve_archive(
+    session: ClientSession, settings: Mapping[str, Any], source: str, value: str,
+) -> tuple[str | None, str | None]:
+    """Find newest available dated media, without fetching complete files.
+
+    A missing object permits looking back; authentication, connection and
+    invalid-media failures do not. The search has one total deadline.
+    """
+    if not archive_template(value):
+        return None, "invalid_source"
+    today = dt_util.now().date()  # Home Assistant's configured local timezone.
+    try:
+        async with asyncio.timeout(_ARCHIVE_TIMEOUT):
+            for offset in range(_ARCHIVE_LOOKBACK + 1):
+                day = (today - timedelta(days=offset)).strftime("%Y%m%d")
+                candidate = archive_value(settings, value, day)
+                failure = await _probe_value(session, settings, source, candidate)
+                if failure is None:
+                    return day, None
+                if failure != "missing_media":
+                    return None, failure
+    except ValueError:
+        return None, "invalid_source"
+    except TimeoutError:
+        return None, "cannot_connect"
+    return None, "missing_media"
+
+
+async def probe(session: ClientSession, settings: Mapping[str, Any], source: str, value: str) -> str | None:
+    """Validate a fixed URL or the same date template used by playback."""
+    if archive_template(value):
+        _, error = await resolve_archive(session, settings, source, value)
+        return "invalid_media" if error == "missing_media" else error
+    error = await _probe_value(session, settings, source, value)
+    return "invalid_media" if error == "missing_media" else error
+
+
 class AllskyMediaView(HomeAssistantView):
     """Proxy a saved source key, never a URL from a browser request."""
 
     url = f"{MEDIA_PATH}/{{source}}"
+    extra_urls = [f"{MEDIA_PATH}/{{source}}/{{archive_day}}"]
     name = "api:allsky_player:media"
     requires_auth = True
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
 
-    async def get(self, request: web.Request, source: str) -> web.StreamResponse:
+    async def get(self, request: web.Request, source: str, archive_day: str | None = None) -> web.StreamResponse:
         """Stream a request, preserving single-range video seeking."""
-        return await self._serve(request, source, "GET")
+        return await self._serve(request, source, "GET", archive_day)
 
-    async def head(self, request: web.Request, source: str) -> web.StreamResponse:
+    async def head(self, request: web.Request, source: str, archive_day: str | None = None) -> web.StreamResponse:
         """Return response headers without loading the complete media."""
-        return await self._serve(request, source, "HEAD")
+        return await self._serve(request, source, "HEAD", archive_day)
 
-    async def _serve(self, request: web.Request, source: str, method: str) -> web.StreamResponse:
+    async def _serve(self, request: web.Request, source: str, method: str, archive_day: str | None = None) -> web.StreamResponse:
         entry = current_entry(self.hass)
         if entry is None or source not in SOURCE_KEYS:
             raise web.HTTPNotFound()
@@ -196,6 +264,21 @@ class AllskyMediaView(HomeAssistantView):
         range_header = request.headers.get(hdrs.RANGE)
         if range_header is not None and not _RANGE_RE.fullmatch(range_header):
             raise web.HTTPBadRequest(text="Unsupported Range header")
+        if archive_template(value):
+            if archive_day is None:
+                archive_day, failure = await resolve_archive(
+                    async_get_clientsession(self.hass), entry.data, source, value,
+                )
+                if failure == "missing_media":
+                    raise web.HTTPNotFound()
+                if failure or archive_day is None:
+                    raise web.HTTPBadGateway(text="Allsky archive could not be resolved")
+            try:
+                value = archive_value(entry.data, value, archive_day)
+            except ValueError:
+                raise web.HTTPNotFound() from None
+        elif archive_day is not None:
+            raise web.HTTPNotFound()
         response_out = None
         try:
             async with upstream(

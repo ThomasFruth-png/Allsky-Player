@@ -29,7 +29,7 @@
       },
       "sources": {
         "title": "Medienquellen",
-        "description": "Pfade relativ zur Allsky-Adresse oder vollständige URLs mit derselben Herkunft. Nur das Livebild ist Pflicht. Aktiviere „Nur testen“, um zu prüfen, ohne zu speichern.",
+        "description": "Pfade relativ zur Allsky-Adresse oder vollständige URLs mit derselben Herkunft. Nur das Livebild ist Pflicht. Aktiviere „Nur testen“, um zu prüfen, ohne zu speichern. Verwende YYYYMMDD im Archivpfad für das neueste verfügbare Datum (heute bis 14 Tage zurück).",
         "data": {
           "live": "Livebild",
           "mini": "Mini-Zeitraffer",

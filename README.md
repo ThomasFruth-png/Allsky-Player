@@ -6,7 +6,7 @@ A standalone, camera-shaped Allsky viewer. Live image in the lens, clips behind 
 
 [Open Allsky Player in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ThomasFruth-png&repository=Allsky-Player&category=integration)
 
-1. Once this repository is public, go to **Settings → Marketplace → Add from link** and enter `ThomasFruth-png/Allsky-Player`, or use the link above. If asked, connect your GitHub account to Marketplace.
+1. Go to **Settings → Marketplace → Add from link** and enter `ThomasFruth-png/Allsky-Player`, or use the link above. If asked, connect your GitHub account to Marketplace.
 2. Open **Allsky Player** and select **Install**. Continue to the setup flow. If you close it, reopen it under **Settings → Devices & services → Add integration → Allsky Player**.
 3. Enter your Allsky server address and media sources. The **Allsky Player** entry appears in the sidebar automatically after setup succeeds. Open it and use the gear to fit the image circle if needed.
 
@@ -37,7 +37,7 @@ If you intentionally hid the panel in your Home Assistant sidebar, unhide it the
 | Star trails | `/allsky/startrails/startrails-YYYYMMDD.jpg` | `/indi-allsky/lateststartrail` |
 | Keogram | `/allsky/keograms/keogram-YYYYMMDD.jpg` | `/indi-allsky/latestkeogram?night=1` |
 
-**AllskyTeam:** For a typical local Pi installation, enter the server origin (for example `http://allsky.local`) as the Allsky address. The Allsky preset only suggests the live image and Mini when those URLs respond. Enter archive paths manually. Replace `YYYYMMDD` with the date of an existing capture (for example `20261219`), and use the extension actually served (`.jpg` or `.png` for images). A date-specific URL stays on that date. To keep showing the newest archive file, use a stable media URL if your Allsky server publishes one.
+**AllskyTeam:** For a typical local Pi installation, enter the server origin (for example `http://allsky.local`) as the Allsky address. The Allsky preset only suggests the live image and Mini when those URLs respond. Enter archive paths manually and leave `YYYYMMDD` exactly as shown in the table. The player searches today and the previous 14 days (in Home Assistant’s configured timezone), newest first, independently for each source. If today’s archive does not exist yet, it uses the most recent available file. It checks again whenever you open an archive or start a clip; a selected clip keeps its date during playback and seeking. Use the actual extension served (`.jpg` or `.png` for images). A concrete date such as `20261219` stays fixed. Existing stable Latest URLs and INDI-AllSky endpoints continue to work unchanged. The setup test requires at least one existing file for each entered archive template. No cron job, symlink or change to the Allsky server is required.
 
 Use the **24-hour timelapse** field for the regular AllskyTeam archive MP4; leave **Day** and **Night** blank unless your setup publishes distinct clips. If a path differs on your setup, open the media on the Allsky Website and copy the direct image or video URL, not the gallery page. See the [AllskyTeam website setup guide](https://allskyteam.github.io/allsky/allsky_guide/settings/website.html) and [AllskyTeam timelapse guide](https://allskyteam.github.io/allsky/allsky_guide/howtos/timelapse.html).
 
