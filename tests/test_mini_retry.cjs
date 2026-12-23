@@ -67,7 +67,7 @@ const server=createServer((req,res)=>{
    const p=page.locator('#panel'),play=p.locator('.play'),status=p.locator('.surface .error');
    await play.waitFor();await p.locator('.gear').click();
    const footer=p.locator('.software-version');await footer.waitFor();
-   assert.match(await footer.innerText(),/0\.1\.13\+20261223\.1/);
+   assert.match(await footer.innerText(),/0\.1\.14/);
    await p.locator('dialog[open] .close').click();
    await play.click();await p.locator('.surface .error[data-updating]').waitFor({timeout:5000});
    assert.match(await status.innerText(),lang==='de'?/wird aktualisiert/:/being updated/);

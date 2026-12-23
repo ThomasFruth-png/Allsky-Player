@@ -1,6 +1,6 @@
 import {parseCaptureTimeline} from './media-time.js';
-import {seekClock} from './lcd.js?v=0.1.13-20261223.1';
-import {miniSnapshot,retryMini,abortable} from './mini-media.js?v=0.1.13-20261223.1';
+import {seekClock} from './lcd.js?v=0.1.14';
+import {miniSnapshot,retryMini,abortable} from './mini-media.js?v=0.1.14';
 const cap=(x)=>Math.max(0,Math.min(1,x));
 const fin=Number.isFinite;
 export function waitVideo(video,signal){

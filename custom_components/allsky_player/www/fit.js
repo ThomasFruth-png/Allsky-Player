@@ -1,5 +1,5 @@
 import {detectImageCircle} from './circle.js';
-import {waitVideo} from './play.js?v=0.1.13-20261223.1';
+import {waitVideo} from './play.js?v=0.1.14';
 const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(v,h));
 const clean=f=>f&&[f.x,f.y,f.r].every(Number.isFinite)&&f.r>.03?{x:clamp(f.x),y:clamp(f.y),r:clamp(f.r,.035,1)}:null;
 export function offsetPixels(position, size) {

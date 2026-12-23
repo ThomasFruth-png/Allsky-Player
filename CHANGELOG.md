@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (build 0.1.13+20261223.1)
+## 0.1.14
 
 - Retry temporarily incomplete Mini timelapses every 1.5 seconds, for up to 45 seconds. Both camera views show an update message and allow cancellation.
 - Validate complete MP4 snapshots up to 64 MiB before playback; larger files and other video formats retain streaming. No Allsky server changes required.
