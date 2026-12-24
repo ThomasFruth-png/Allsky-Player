@@ -12,3 +12,9 @@
 - Actual Home Assistant and physical iPhone were not updated or tested for this feature test build. No changes were made to the Allsky source or server.
 
 - Release v0.1.14 version fields and module cache keys were updated; Python and JavaScript syntax checked again. Both Lens and LCD were retested in Chromium with the final version label and automatic playback after the simulated partial MP4 interval.
+
+
+## 0.1.15
+
+- The menu patch was tested on a running Home Assistant installation (local 0.1.13 build): at 393 px both Lens and LCD opened the real sidebar, and navigation to another panel worked after Core restart.
+- Final 0.1.15 candidate: Python syntax and manifest validation, JavaScript syntax, MP4 completeness and bounded retry passed. In an isolated browser, both camera views opened and closed the simulated sidebar, displayed 0.1.15, and recovered from a 6.5-second partial Mini MP4. Both standalone dashboard cards had no duplicate navigation button. The full automated browser suite and physical Android/iPhone app tests were not run for 0.1.15.

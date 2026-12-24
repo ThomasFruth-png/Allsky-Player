@@ -2,6 +2,8 @@
 
 A standalone, camera-shaped Allsky viewer. Live image in the lens, clips behind the iris, and a circular control to scrub them. Click the lens for the full frame, star trails, and the keogram. Switch to the rear LCD for rectangular feeds and uncropped timelapses. No weather station, dashboard YAML, or companion integration is required.
 
+The standalone sidebar panel includes a hamburger button in the upper-left corner to open Home Assistant's native navigation. It is separate from the camera card, and dashboard cards use the existing dashboard navigation.
+
 ## Install with Home Assistant Marketplace
 
 [Open Allsky Player in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ThomasFruth-png&repository=Allsky-Player&category=integration)

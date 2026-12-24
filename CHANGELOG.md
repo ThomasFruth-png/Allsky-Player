@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.15
+
+- Add a Home Assistant sidebar (hamburger) button to the standalone player panel, in both Lens and LCD views. It sits outside the camera card and opens the native sidebar on mobile and desktop.
+- Dashboard cards remain unchanged; they use the dashboard's own navigation.
+
 ## 0.1.14
 
 - Retry temporarily incomplete Mini timelapses every 1.5 seconds, for up to 45 seconds. Both camera views show an update message and allow cancellation.

@@ -18,9 +18,9 @@ const good=readFileSync(mp4),still=readFileSync(jpg);
 const broken=good.subarray(0,good.length-120);
 const types={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png'};
 let miniStarted=0,mode='recover',miniRequests=0,dayRequests=0;
-const html=`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><allsky-player-panel id="panel"></allsky-player-panel><script type="module">
+const html=`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><div id="mock-sidebar" hidden>Mock HA sidebar opened</div><allsky-player-panel id="panel"></allsky-player-panel><script type="module">
 const p=new URLSearchParams(location.search);localStorage.setItem('allsky-player-panel-view',p.get('view')||'fisheye');await import('/allsky-player-assets/player.js');
-const el=document.querySelector('#panel');el.hass={callWS:async x=>x.type==='allsky_player/config'?{language:p.get('lang')||'en',haptics:true,canConfigure:true,sources:{live:true,mini:true,day:true,night:true}}:{path:'/api/allsky_player/media/'+x.source},fetchWithAuth:()=>fetch('/live.jpg')};
+let el=document.querySelector('#panel');if(p.get('card')==='1'){const card=document.createElement('allsky-player-card');card.id='panel';card.setConfig({type:'custom:allsky-player-card',view:p.get('view')||'fisheye'});el.replaceWith(card);el=card;}document.addEventListener('hass-toggle-menu',e=>{if(e.bubbles&&e.composed)document.querySelector('#mock-sidebar').hidden=!document.querySelector('#mock-sidebar').hidden;});el.hass={callWS:async x=>x.type==='allsky_player/config'?{language:p.get('lang')||'en',haptics:true,canConfigure:true,sources:{live:true,mini:true,day:true,night:true}}:{path:'/api/allsky_player/media/'+x.source},fetchWithAuth:()=>fetch('/live.jpg')};
 </script>`;
 const serve=(req,res,b,type)=>{
  const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'');
@@ -65,9 +65,12 @@ const server=createServer((req,res)=>{
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
    await page.goto('http://127.0.0.1:'+server.address().port+'/?view='+view+'&lang='+lang);
    const p=page.locator('#panel'),play=p.locator('.play'),status=p.locator('.surface .error');
-   await play.waitFor();await p.locator('.gear').click();
+   await play.waitFor();
+   const menu=p.locator('.ap-panel-menu'), sidebar=page.locator('#mock-sidebar');
+   assert.equal(await menu.count(),1);await menu.click();await sidebar.waitFor({state:'visible'});await menu.click();await sidebar.waitFor({state:'hidden'});
+   await p.locator('.gear').click();
    const footer=p.locator('.software-version');await footer.waitFor();
-   assert.match(await footer.innerText(),/0\.1\.14/);
+   assert.match(await footer.innerText(),/0\.1\.15/);
    await p.locator('dialog[open] .close').click();
    await play.click();await p.locator('.surface .error[data-updating]').waitFor({timeout:5000});
    assert.match(await status.innerText(),lang==='de'?/wird aktualisiert/:/being updated/);
@@ -90,6 +93,7 @@ const server=createServer((req,res)=>{
    await play.click();assert.deepEqual(errors,[]);
    console.log(view,lang,'version, 6.5s incomplete MP4 recovery, cancellation, auth stop, day streaming: PASS');
    await page.close();
+   const card=await browser.newPage({viewport:{width:393,height:852}});await card.goto('http://127.0.0.1:'+server.address().port+'/?card=1&view='+view+'&lang='+lang);await card.locator('#panel .play').waitFor();assert.equal(await card.locator('#panel .ap-panel-menu').count(),0);await card.close();
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{server.close();rmSync(temp,{recursive:true,force:true});});
